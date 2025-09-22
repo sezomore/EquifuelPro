@@ -35,12 +35,12 @@ export default defineConfig({
   webServer: [
     {
       command: 'npm run dev',
-      url: 'http://localhost:5000',
+      url: 'http://localhost:5173',
       reuseExistingServer: !process.env.CI,
     },
     {
       command: 'cd ../backend && poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000',
-      url: 'http://localhost:8000/healthz',
+      url: 'http://localhost:8000/api/healthz',
       reuseExistingServer: !process.env.CI,
     },
   ],

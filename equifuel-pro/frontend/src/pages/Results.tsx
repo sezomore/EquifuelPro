@@ -142,7 +142,7 @@ const Results: React.FC = () => {
     }
   };
 
-  const getRecommendationVariant = (title: string) => {
+  const getRecommendationVariant = (title: string): "critical" | "high" | "medium" | "low" | "success" | "info" => {
     const lowerTitle = title.toLowerCase();
     
     if (lowerTitle.includes("timing") || (lowerTitle.includes("grain") && lowerTitle.includes("work"))) {
@@ -457,7 +457,7 @@ const Results: React.FC = () => {
                                 <div className="flex items-center text-gray-600">
                                   {getRecommendationIcon(rec.title)}
                                 </div>
-                                <Badge variant={getRecommendationVariant(rec.title) as "critical" | "high" | "medium" | "low" | "success" | "info"}>
+                                <Badge variant={getRecommendationVariant(rec.title)}>
                                   {rec.title.includes("timing") ? "Timing Alert" : "Nutrition"}
                                 </Badge>
                                 {rec.discipline_tag && (

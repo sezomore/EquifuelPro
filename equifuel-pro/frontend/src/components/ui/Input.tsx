@@ -7,6 +7,9 @@ interface InputProps
   helperText?: string;
   className?: string;
   containerClassName?: string;
+  leftIcon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
+  unit?: string;
 }
 
 const Input: React.FC<InputProps> = ({
@@ -15,35 +18,61 @@ const Input: React.FC<InputProps> = ({
   helperText,
   className = "",
   containerClassName = "",
+  leftIcon,
+  rightIcon,
+  unit,
   id,
   ...props
 }) => {
   const inputId = id || `input-${Math.random().toString(36).substr(2, 9)}`;
 
   return (
-    <div className={`${containerClassName}`}>
+    <div className={`space-y-1 ${containerClassName}`}>
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-sm font-medium text-gray-700 mb-1"
+          className="block text-sm font-medium text-slate-700"
         >
           {label}
         </label>
       )}
-      <input
-        id={inputId}
-        className={`
-          block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm
-          placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500
-          sm:text-sm
-          ${error ? "border-red-300 focus:ring-red-500 focus:border-red-500" : ""}
-          ${className}
-        `.trim()}
-        {...props}
-      />
-      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+      <div className="relative">
+        {leftIcon && (
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <span className="text-slate-400">{leftIcon}</span>
+          </div>
+        )}
+        <input
+          id={inputId}
+          className={`
+            input-field
+            ${leftIcon ? "pl-10" : ""}
+            ${rightIcon || unit ? "pr-10" : ""}
+            ${error ? "input-error" : ""}
+            ${className}
+          `.trim()}
+          {...props}
+        />
+        {(rightIcon || unit) && (
+          <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+            {unit ? (
+              <span className="text-sm text-slate-500 font-medium">{unit}</span>
+            ) : (
+              <span className="text-slate-400">{rightIcon}</span>
+            )}
+          </div>
+        )}
+      </div>
+      {error && (
+        <p className="text-sm text-red-600 flex items-center">
+          <svg className="h-4 w-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+          </svg>
+          {error}
+        </p>
+      )}
       {helperText && !error && (
-        <p className="mt-1 text-sm text-gray-500">{helperText}</p>
+        <p className="text-sm text-slate-500">{helperText}</p>
       )}
     </div>
   );
@@ -72,11 +101,11 @@ export const Select: React.FC<SelectProps> = ({
   const selectId = id || `select-${Math.random().toString(36).substr(2, 9)}`;
 
   return (
-    <div className={containerClassName}>
+    <div className={`space-y-1 ${containerClassName}`}>
       {label && (
         <label
           htmlFor={selectId}
-          className="block text-sm font-medium text-gray-700 mb-1"
+          className="block text-sm font-medium text-slate-700"
         >
           {label}
         </label>
@@ -84,10 +113,8 @@ export const Select: React.FC<SelectProps> = ({
       <select
         id={selectId}
         className={`
-          block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm
-          focus:outline-none focus:ring-blue-500 focus:border-blue-500
-          sm:text-sm
-          ${error ? "border-red-300 focus:ring-red-500 focus:border-red-500" : ""}
+          input-field pr-8
+          ${error ? "input-error" : ""}
           ${className}
         `.trim()}
         {...props}
@@ -98,9 +125,16 @@ export const Select: React.FC<SelectProps> = ({
           </option>
         ))}
       </select>
-      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="text-sm text-red-600 flex items-center">
+          <svg className="h-4 w-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+          </svg>
+          {error}
+        </p>
+      )}
       {helperText && !error && (
-        <p className="mt-1 text-sm text-gray-500">{helperText}</p>
+        <p className="text-sm text-slate-500">{helperText}</p>
       )}
     </div>
   );

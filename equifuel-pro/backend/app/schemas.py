@@ -1,6 +1,7 @@
-from pydantic import BaseModel, ConfigDict
-from typing import Optional, List
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from typing import Optional, List, Dict, Any, Union
 from datetime import datetime
+from enum import Enum
 
 
 # Base schemas for SQLAlchemy models
@@ -324,3 +325,175 @@ class Recommendation(BaseModel):
     gap_analysis: GapExcess
     recommendations: List[str]  # Text recommendations
     warnings: List[str] = []  # Safety warnings
+
+
+# API-specific schemas with validation
+class ActivityLevel(str, Enum):
+    """Activity level options for horses"""
+    maintenance = "maintenance"
+    light_work = "light_work"  
+    moderate_work = "moderate_work"
+    heavy_work = "heavy_work"
+    intense_work = "intense_work"
+
+
+class LifeStage(str, Enum):
+    """Life stage options for horses"""
+    mature = "mature"
+    growing = "growing"
+    lactating = "lactating"
+    senior = "senior"
+
+
+class Sex(str, Enum):
+    """Sex options for horses"""
+    mare = "mare"
+    gelding = "gelding"
+    stallion = "stallion"
+
+
+class Discipline(str, Enum):
+    """Sport discipline options"""
+    jumping = "jumping"
+    dressage = "dressage"
+    endurance = "endurance"
+    racing = "racing"
+    general = "general"
+
+
+class Climate(str, Enum):
+    """Climate conditions"""
+    temperate = "temperate"
+    hot = "hot"
+    cold = "cold"
+
+
+class HorseProfileAPI(BaseModel):
+    """Horse profile for API nutrition analysis with validation"""
+    name: str = Field(..., min_length=1, max_length=100, description="Horse name")
+    breed: Optional[str] = Field(None, max_length=50, description="Horse breed")
+    age_years: float = Field(..., gt=0, le=40, description="Age in years")
+    weight_kg: float = Field(..., gt=0, description="Body weight in kilograms")
+    body_condition_score: Optional[float] = Field(None, ge=1, le=9, description="Body condition score (1-9 scale)")
+    activity_level: ActivityLevel = Field(..., description="Current activity level")
+    life_stage: LifeStage = Field(..., description="Life stage")
+    sex: Sex = Field(..., description="Sex")
+    discipline: Optional[Discipline] = Field(None, description="Primary sport discipline")
+    climate: Optional[Climate] = Field(None, description="Climate conditions")
+    
+    @field_validator('weight_kg')
+    def validate_weight(cls, v):
+        """Validate body weight with warnings for extreme values"""
+        if v < 0:
+            raise ValueError("Body weight must be positive")
+        return v
+
+
+class ForageItemAPI(BaseModel):
+    """Forage item in diet with validation"""
+    forage_id: int = Field(..., gt=0, description="Library forage ID")
+    amount_kg_per_day: float = Field(..., gt=0, description="Amount in kg per day")
+
+
+class FeedItemAPI(BaseModel):
+    """Feed item in diet with validation"""
+    feed_id: int = Field(..., gt=0, description="Library feed ID")  
+    amount_kg_per_day: float = Field(..., gt=0, description="Amount in kg per day")
+
+
+class SupplementItemAPI(BaseModel):
+    """Supplement item in diet with validation"""
+    supplement_id: int = Field(..., gt=0, description="Library supplement ID")
+    amount_per_day: float = Field(..., gt=0, description="Amount per day")
+    unit: str = Field(..., pattern="^(servings|g|ml)$", description="Unit of measurement")
+
+
+class DietInputAPI(BaseModel):
+    """Diet composition for API analysis with validation"""
+    forages: List[ForageItemAPI] = Field(default_factory=list, description="Forage components")
+    feeds: List[FeedItemAPI] = Field(default_factory=list, description="Feed components") 
+    supplements: List[SupplementItemAPI] = Field(default_factory=list, description="Supplement components")
+    
+    @model_validator(mode='after')
+    def validate_diet_not_empty(self):
+        """Ensure diet has at least one component"""
+        if not self.forages and not self.feeds and not self.supplements:
+            raise ValueError("Diet must contain at least one forage, feed, or supplement")
+        
+        return self
+
+
+class AnalyzeRequest(BaseModel):
+    """Complete analyze request"""
+    horse_profile: HorseProfileAPI = Field(..., description="Horse profile")
+    diet_input: DietInputAPI = Field(..., description="Diet composition")
+
+
+class RequirementsOutput(BaseModel):
+    """Nutritional requirements output"""
+    de_mcal: float = Field(..., description="Digestible energy requirement in Mcal/day")
+    crude_protein_g: float = Field(..., description="Crude protein requirement in g/day")
+    calcium_g: Optional[float] = Field(None, description="Calcium requirement in g/day")
+    phosphorus_g: Optional[float] = Field(None, description="Phosphorus requirement in g/day")
+    warnings: List[str] = Field(default_factory=list, description="Requirement warnings")
+
+
+class IntakeOutput(BaseModel):
+    """Nutritional intake output"""
+    de_mcal: float = Field(..., description="Digestible energy intake in Mcal/day")
+    crude_protein_g: float = Field(..., description="Crude protein intake in g/day")
+    calcium_g: Optional[float] = Field(None, description="Calcium intake in g/day")
+    phosphorus_g: Optional[float] = Field(None, description="Phosphorus intake in g/day")
+    starch_g: Optional[float] = Field(None, description="Starch intake in g/day")
+    sugar_g: Optional[float] = Field(None, description="Sugar intake in g/day")
+    warnings: List[str] = Field(default_factory=list, description="Intake warnings")
+
+
+class GapExcessOutput(BaseModel):
+    """Gap or excess for a nutrient"""
+    nutrient: str = Field(..., description="Nutrient name")
+    gap_g: Optional[float] = Field(None, description="Gap in g/day (positive = deficit)")
+    gap_mcal: Optional[float] = Field(None, description="Gap in Mcal/day (positive = deficit)")
+    percent_of_requirement: float = Field(..., description="Intake as percentage of requirement")
+    status: str = Field(..., description="Status: adequate, deficit, excess")
+
+
+class RecommendationOutput(BaseModel):
+    """Nutrition recommendation"""
+    priority: str = Field(..., pattern="^(Critical|High|Medium|Low)$", description="Priority level")
+    category: str = Field(..., description="Recommendation category")
+    message: str = Field(..., description="Recommendation message")
+    specific_action: Optional[str] = Field(None, description="Specific action to take")
+
+
+class EducationSnippet(BaseModel):
+    """Educational information snippet"""
+    topic: str = Field(..., description="Educational topic")
+    content: str = Field(..., description="Educational content")
+    relevance: str = Field(..., description="Why this is relevant to the horse")
+
+
+class AnalyzeResponse(BaseModel):
+    """Complete nutrition analysis response"""
+    requirements: RequirementsOutput = Field(..., description="Nutritional requirements")
+    intake: IntakeOutput = Field(..., description="Current nutritional intake")  
+    gaps_excesses: List[GapExcessOutput] = Field(..., description="Nutritional gaps and excesses")
+    recommendations: List[RecommendationOutput] = Field(..., description="Nutrition recommendations")
+    education_snippets: List[EducationSnippet] = Field(..., description="Educational information")
+
+
+class SearchResponse(BaseModel):
+    """Search response for library items"""
+    items: Union[List[LibraryForage], List[LibraryFeed], List[LibrarySupplement]]
+    total_count: int = Field(..., description="Total number of matching items")
+    page: int = Field(default=1, description="Current page number")
+    per_page: int = Field(default=50, description="Items per page")
+
+
+class HealthResponse(BaseModel):
+    """Health check response"""
+    status: str = Field(..., description="Service status")
+    timestamp: str = Field(..., description="Current timestamp")
+    version: str = Field(default="1.0.0", description="API version")
+    database_connected: bool = Field(..., description="Database connection status")
+    library_items_count: Dict[str, int] = Field(..., description="Count of library items by type")

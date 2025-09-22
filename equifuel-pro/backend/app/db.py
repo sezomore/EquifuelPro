@@ -15,3 +15,13 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # Create Base class for declarative models
 Base = declarative_base()
+
+
+# Dependency function to get database session
+def get_db():
+    """Get database session for dependency injection"""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

@@ -1,0 +1,193 @@
+import { create } from 'zustand'
+
+// Types for Horse Profile
+export interface HorseProfile {
+  name: string
+  age_years: number
+  weight_kg: number
+  activity_level: 'maintenance' | 'light_work' | 'moderate_work' | 'heavy_work' | 'very_heavy_work'
+  life_stage: 'young' | 'mature' | 'senior'
+  sex: 'mare' | 'stallion' | 'gelding'
+  discipline?: 'jumping' | 'dressage' | 'endurance' | 'racing'
+  climate?: 'temperate' | 'hot' | 'cold'
+}
+
+// Types for Diet Input
+export interface ForageItem {
+  forage_id: number
+  amount_kg_per_day: number
+  name?: string // For display purposes
+}
+
+export interface FeedItem {
+  feed_id: number
+  amount_kg_per_day: number
+  name?: string // For display purposes
+}
+
+export interface SupplementItem {
+  supplement_id: number
+  amount_per_day: number
+  unit: 'servings' | 'g' | 'ml'
+  name?: string // For display purposes
+}
+
+export interface DietInput {
+  forages: ForageItem[]
+  feeds: FeedItem[]
+  supplements: SupplementItem[]
+}
+
+// Store interface
+interface Store {
+  // Horse Profile state
+  horseProfile: HorseProfile
+  setHorseProfile: (profile: Partial<HorseProfile>) => void
+  resetHorseProfile: () => void
+  
+  // Diet Input state
+  dietInput: DietInput
+  setDietInput: (diet: Partial<DietInput>) => void
+  addForage: (forage: ForageItem) => void
+  updateForage: (index: number, forage: Partial<ForageItem>) => void
+  removeForage: (index: number) => void
+  addFeed: (feed: FeedItem) => void
+  updateFeed: (index: number, feed: Partial<FeedItem>) => void
+  removeFeed: (index: number) => void
+  addSupplement: (supplement: SupplementItem) => void
+  updateSupplement: (index: number, supplement: Partial<SupplementItem>) => void
+  removeSupplement: (index: number) => void
+  resetDietInput: () => void
+  
+  // UI state
+  isLoading: boolean
+  setIsLoading: (loading: boolean) => void
+  error: string | null
+  setError: (error: string | null) => void
+}
+
+// Default values
+const defaultHorseProfile: HorseProfile = {
+  name: '',
+  age_years: 8,
+  weight_kg: 500,
+  activity_level: 'moderate_work',
+  life_stage: 'mature',
+  sex: 'gelding'
+}
+
+const defaultDietInput: DietInput = {
+  forages: [],
+  feeds: [],
+  supplements: []
+}
+
+// Create the store
+export const useStore = create<Store>((set) => ({
+  // Horse Profile state
+  horseProfile: defaultHorseProfile,
+  setHorseProfile: (profile) =>
+    set((state) => ({
+      horseProfile: { ...state.horseProfile, ...profile }
+    })),
+  resetHorseProfile: () => set({ horseProfile: defaultHorseProfile }),
+  
+  // Diet Input state
+  dietInput: defaultDietInput,
+  setDietInput: (diet) =>
+    set((state) => ({
+      dietInput: { ...state.dietInput, ...diet }
+    })),
+  
+  // Forage management
+  addForage: (forage) =>
+    set((state) => ({
+      dietInput: {
+        ...state.dietInput,
+        forages: [...state.dietInput.forages, forage]
+      }
+    })),
+  updateForage: (index, forage) =>
+    set((state) => ({
+      dietInput: {
+        ...state.dietInput,
+        forages: state.dietInput.forages.map((item, i) =>
+          i === index ? { ...item, ...forage } : item
+        )
+      }
+    })),
+  removeForage: (index) =>
+    set((state) => ({
+      dietInput: {
+        ...state.dietInput,
+        forages: state.dietInput.forages.filter((_, i) => i !== index)
+      }
+    })),
+  
+  // Feed management
+  addFeed: (feed) =>
+    set((state) => ({
+      dietInput: {
+        ...state.dietInput,
+        feeds: [...state.dietInput.feeds, feed]
+      }
+    })),
+  updateFeed: (index, feed) =>
+    set((state) => ({
+      dietInput: {
+        ...state.dietInput,
+        feeds: state.dietInput.feeds.map((item, i) =>
+          i === index ? { ...item, ...feed } : item
+        )
+      }
+    })),
+  removeFeed: (index) =>
+    set((state) => ({
+      dietInput: {
+        ...state.dietInput,
+        feeds: state.dietInput.feeds.filter((_, i) => i !== index)
+      }
+    })),
+  
+  // Supplement management
+  addSupplement: (supplement) =>
+    set((state) => ({
+      dietInput: {
+        ...state.dietInput,
+        supplements: [...state.dietInput.supplements, supplement]
+      }
+    })),
+  updateSupplement: (index, supplement) =>
+    set((state) => ({
+      dietInput: {
+        ...state.dietInput,
+        supplements: state.dietInput.supplements.map((item, i) =>
+          i === index ? { ...item, ...supplement } : item
+        )
+      }
+    })),
+  removeSupplement: (index) =>
+    set((state) => ({
+      dietInput: {
+        ...state.dietInput,
+        supplements: state.dietInput.supplements.filter((_, i) => i !== index)
+      }
+    })),
+  
+  resetDietInput: () => set({ dietInput: defaultDietInput }),
+  
+  // UI state
+  isLoading: false,
+  setIsLoading: (loading) => set({ isLoading: loading }),
+  error: null,
+  setError: (error) => set({ error })
+}))
+
+// Helper functions
+export const calculateBodyWeightPercent = (amountKg: number, bodyWeightKg: number): number => {
+  return (amountKg / bodyWeightKg) * 100
+}
+
+export const calculateKgFromBodyWeightPercent = (percent: number, bodyWeightKg: number): number => {
+  return (percent / 100) * bodyWeightKg
+}

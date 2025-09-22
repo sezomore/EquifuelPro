@@ -64,6 +64,8 @@ class Intake(BaseModel):
     k_g_per_day: float
     cl_g_per_day: float
     vit_e_iu_per_day: float
+    se_mg_per_day: float = 0.0
+    vit_a_iu_per_day: float = 0.0
     starch_warnings: List[str] = []
 
 class GapExcess(BaseModel):

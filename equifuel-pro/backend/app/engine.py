@@ -48,7 +48,7 @@ def estimate_requirements(horse: HorseProfile) -> Requirements:
     )
 
 def analyze_intake(diet: DietInput, horse_weight_kg: float) -> Intake:
-    de = cp = lys = ca = p = na = k = cl = vit_e = 0.0
+    de = cp = lys = ca = p = na = k = cl = vit_e = se = vit_a = 0.0
     starch_warnings: List[str] = []
 
     for comp in [*diet.forages, *diet.feeds]:
@@ -82,11 +82,16 @@ def analyze_intake(diet: DietInput, horse_weight_kg: float) -> Intake:
         if "oil_ml" in a:
             oil_ml = float(a["oil_ml"])
             de += (oil_ml * ML_TO_G_OIL / 1000.0) * OIL_MCAL_PER_KG
+        if "Se_mg" in a:
+            se += float(a["Se_mg"])
+        if "vitA_IU" in a:
+            vit_a += float(a["vitA_IU"])
 
     return Intake(
         de_mcal_per_day=de, cp_g_per_day=cp, lysine_g_per_day=lys,
         ca_g_per_day=ca, p_g_per_day=p, na_g_per_day=na, k_g_per_day=k, cl_g_per_day=cl,
-        vit_e_iu_per_day=vit_e, starch_warnings=starch_warnings
+        vit_e_iu_per_day=vit_e, se_mg_per_day=se, vit_a_iu_per_day=vit_a, 
+        starch_warnings=starch_warnings
     )
 
 def compare(intake: Intake, req: Requirements) -> List[GapExcess]:

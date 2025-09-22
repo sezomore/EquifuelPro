@@ -1,0 +1,381 @@
+You are the Replit Agent. Apply the following fixes to make the EquiFuel Pro app compile and run:
+
+GOAL
+- Define missing Pydantic schemas and response types
+- Implement engine constants + logic aligned with spec
+- Fix FastAPI /api/analyze endpoint wiring
+- Use stable React/Vite/Tailwind versions that install on Replit
+- Clean restart backend + frontend
+
+A) OVERWRITE backend/app/schemas.py with:
+----8<---- backend/app/schemas.py
+from typing import List, Optional, Literal, Dict, Any
+from pydantic import BaseModel, Field
+
+Workload = Literal["maintenance", "light", "moderate", "heavy", "very_heavy"]
+Discipline = Literal["jumping", "dressage", "eventing", "endurance", "racing", "general"]
+
+class HorseProfile(BaseModel):
+    name: str
+    weight_kg: float
+    age_years: int
+    discipline: Discipline = "general"
+    workload_level: Workload = "moderate"
+    climate: Literal["hot", "temperate", "cold"] = "temperate"
+
+class ForageItem(BaseModel):
+    name: str
+    type: str = "grass"
+    dm_percent: float = 90.0
+    amount_kg_asfed_per_day: float
+    de_mcal_per_kg: Optional[float] = None
+    crude_protein_percent: Optional[float] = None
+    calcium_percent: Optional[float] = None
+    phosphorus_percent: Optional[float] = None
+    starch_percent: Optional[float] = None
+
+class FeedItem(ForageItem):
+    pass
+
+class SupplementItem(BaseModel):
+    name: str
+    form: str = "powder"
+    amount_per_day: float  # g or ml
+    actives_json: Dict[str, Any] = Field(default_factory=dict)
+
+class DietInput(BaseModel):
+    forages: List[ForageItem] = []
+    feeds: List[FeedItem] = []
+    supplements: List[SupplementItem] = []
+
+class AnalyzeRequest(BaseModel):
+    horse_profile: HorseProfile
+    diet: DietInput
+
+class Requirements(BaseModel):
+    de_mcal_per_day: float
+    cp_g_per_day: float
+    lysine_g_per_day: float
+    ca_g_per_day: float
+    p_g_per_day: float
+    na_g_per_day: float
+    k_g_per_day: float
+    cl_g_per_day: float
+    vit_e_iu_per_day: float
+
+class Intake(BaseModel):
+    de_mcal_per_day: float
+    cp_g_per_day: float
+    lysine_g_per_day: float
+    ca_g_per_day: float
+    p_g_per_day: float
+    na_g_per_day: float
+    k_g_per_day: float
+    cl_g_per_day: float
+    vit_e_iu_per_day: float
+    starch_warnings: List[str] = []
+
+class GapExcess(BaseModel):
+    nutrient: str
+    status: Literal["deficit", "excess", "ok"]
+    delta: float
+
+class Recommendation(BaseModel):
+    title: str
+    impact_estimate: Dict[str, float] = {}
+    why: str
+    how_to_apply: str
+    risk_notes: Optional[str] = None
+    discipline_tag: Optional[str] = None
+    citations: Optional[str] = None
+
+class AnalyzeResponse(BaseModel):
+    requirements: Requirements
+    intake: Intake
+    gaps_excesses: List[GapExcess]
+    recommendations: List[Recommendation]
+    education_snippets: List[str] = []
+----8<----
+
+B) OVERWRITE backend/app/constants.py with:
+----8<---- backend/app/constants.py
+DEFAULT_DM = {"hay": 90.0, "pasture": 25.0, "concentrate": 90.0, "oil": 100.0}
+LysineFracOfCP = 0.043  # 4.3%
+OIL_MCAL_PER_KG = 8.8
+ML_TO_G_OIL = 0.92
+SAFE_GRAIN_MEAL_FRACTION_BW = 0.005   # 0.5% BW as-fed per meal
+STARCH_LIMIT_G_PER_KG_BW = 2.0        # per meal preferred upper
+----8<----
+
+C) OVERWRITE backend/app/engine.py with:
+----8<---- backend/app/engine.py
+from typing import List
+from .schemas import (
+    HorseProfile, DietInput, Requirements, Intake, GapExcess, Recommendation
+)
+from .constants import (
+    DEFAULT_DM, LysineFracOfCP, OIL_MCAL_PER_KG, ML_TO_G_OIL,
+    SAFE_GRAIN_MEAL_FRACTION_BW, STARCH_LIMIT_G_PER_KG_BW
+)
+
+def _mbw(weight_kg: float) -> float:
+    return (weight_kg / 500.0) ** 0.75
+
+def estimate_requirements(horse: HorseProfile) -> Requirements:
+    base_de = 16.7 * _mbw(horse.weight_kg)
+    mult = {"maintenance":1.0,"light":1.2,"moderate":1.4,"heavy":1.6,"very_heavy":1.8}[horse.workload_level]
+    de = base_de * mult
+
+    base_cp = 630.0 * _mbw(horse.weight_kg)
+    cp = base_cp * (1.0 + (mult - 1.0) * 0.5)
+    lys = cp * LysineFracOfCP
+
+    weight_scale = horse.weight_kg / 500.0
+    ca = 40.0 * weight_scale
+    p  = 29.0 * weight_scale
+    na = 30.0 * weight_scale
+    k  = 50.0 * weight_scale
+    cl = 45.0 * weight_scale
+
+    sweat_mult = {"maintenance":1.0,"light":1.1,"moderate":1.2,"heavy":1.4,"very_heavy":1.6}[horse.workload_level]
+    if horse.climate == "hot":
+        sweat_mult *= 1.15
+    na *= sweat_mult; k *= sweat_mult; cl *= sweat_mult
+
+    vit_e = { "maintenance":600, "light":700, "moderate":800, "heavy":1200, "very_heavy":1600 }[horse.workload_level]
+
+    return Requirements(
+        de_mcal_per_day=de,
+        cp_g_per_day=cp,
+        lysine_g_per_day=lys,
+        ca_g_per_day=ca,
+        p_g_per_day=p,
+        na_g_per_day=na,
+        k_g_per_day=k,
+        cl_g_per_day=cl,
+        vit_e_iu_per_day=vit_e
+    )
+
+def analyze_intake(diet: DietInput, horse_weight_kg: float) -> Intake:
+    de = cp = lys = ca = p = na = k = cl = vit_e = 0.0
+    starch_warnings: List[str] = []
+
+    for comp in [*diet.forages, *diet.feeds]:
+        dm_pct = comp.dm_percent if comp.dm_percent else 90.0
+        dm_kg = comp.amount_kg_asfed_per_day * (dm_pct / 100.0)
+        if comp.de_mcal_per_kg:
+            de += dm_kg * comp.de_mcal_per_kg
+        if comp.crude_protein_percent:
+            cp_comp_g = dm_kg * (comp.crude_protein_percent / 100.0) * 1000.0
+            cp += cp_comp_g
+            lys += cp_comp_g * LysineFracOfCP
+        if comp.calcium_percent:
+            ca += dm_kg * (comp.calcium_percent / 100.0) * 1000.0
+        if comp.phosphorus_percent:
+            p  += dm_kg * (comp.phosphorus_percent / 100.0) * 1000.0
+
+        if comp.starch_percent:
+            starch_g = comp.amount_kg_asfed_per_day * (comp.starch_percent / 100.0) * 1000.0
+            per_meal = starch_g / 2.0
+            if per_meal > STARCH_LIMIT_G_PER_KG_BW * horse_weight_kg:
+                starch_warnings.append(f\"{comp.name}: estimated per-meal starch {per_meal:.0f} g exceeds {STARCH_LIMIT_G_PER_KG_BW} g/kg BW\")
+
+    for s in diet.supplements:
+        a = s.actives_json or {}
+        if "vitE_IU" in a:
+            vit_e += float(a["vitE_IU"])
+        if "NaCl_g" in a:
+            nacl = float(a["NaCl_g"])
+            na += nacl * 0.393
+            cl += nacl * 0.607
+        if "oil_ml" in a:
+            oil_ml = float(a["oil_ml"])
+            de += (oil_ml * ML_TO_G_OIL / 1000.0) * OIL_MCAL_PER_KG
+
+    return Intake(
+        de_mcal_per_day=de, cp_g_per_day=cp, lysine_g_per_day=lys,
+        ca_g_per_day=ca, p_g_per_day=p, na_g_per_day=na, k_g_per_day=k, cl_g_per_day=cl,
+        vit_e_iu_per_day=vit_e, starch_warnings=starch_warnings
+    )
+
+def compare(intake: Intake, req: Requirements) -> List[GapExcess]:
+    pairs = [
+        ("DE", intake.de_mcal_per_day - req.de_mcal_per_day),
+        ("CP", intake.cp_g_per_day - req.cp_g_per_day),
+        ("Lysine", intake.lysine_g_per_day - req.lysine_g_per_day),
+        ("Calcium", intake.ca_g_per_day - req.ca_g_per_day),
+        ("Phosphorus", intake.p_g_per_day - req.p_g_per_day),
+        ("Sodium", intake.na_g_per_day - req.na_g_per_day),
+        ("Potassium", intake.k_g_per_day - req.k_g_per_day),
+        ("Chloride", intake.cl_g_per_day - req.cl_g_per_day),
+        ("Vitamin E", intake.vit_e_iu_per_day - req.vit_e_iu_per_day),
+    ]
+    out: List[GapExcess] = []
+    for n, d in pairs:
+        status = "ok"
+        if d < -1e-6: status = "deficit"
+        elif d > 1e-6: status = "excess"
+        out.append(GapExcess(nutrient=n, status=status, delta=d))
+    return out
+
+def recommend(intake: Intake, req: Requirements, horse: HorseProfile, diet: DietInput) -> List[Recommendation]:
+    recs: List[Recommendation] = []
+
+    de_gap = req.de_mcal_per_day - intake.de_mcal_per_day
+    if de_gap > 0.5:
+        recs.append(Recommendation(
+            title="Increase energy safely (forage first, then fat)",
+            impact_estimate={"DE_Mcal_per_day": de_gap},
+            why="Current DE intake is below requirement for the workload.",
+            how_to_apply="Offer more hay up to ~2–2.5% BW as-fed; add 120–240 ml/day oil over 1–2 weeks if needed.",
+            risk_notes="Introduce fat gradually; ensure Vit E ~800–1200 IU/day.",
+            discipline_tag=horse.discipline,
+            citations="High-fat diets spare glycogen; reduce heat."
+        ))
+
+    if intake.na_g_per_day < req.na_g_per_day * 0.9:
+        recs.append(Recommendation(
+            title="Ensure daily salt/electrolytes",
+            impact_estimate={"Na_g_per_day": req.na_g_per_day - intake.na_g_per_day},
+            why="Sweat losses increase Na/K/Cl needs; salt encourages drinking.",
+            how_to_apply="Add 28–56 g NaCl/day for heavy/hot work; electrolytes before/after hard sessions.",
+            discipline_tag=horse.discipline
+        ))
+
+    if intake.vit_e_iu_per_day < req.vit_e_iu_per_day:
+        recs.append(Recommendation(
+            title="Add Vitamin E for muscle recovery",
+            impact_estimate={"vitE_IU_per_day": req.vit_e_iu_per_day - intake.vit_e_iu_per_day},
+            why="Antioxidant support for working muscles.",
+            how_to_apply="Top-dress 800–1200 IU/day natural Vitamin E; more if no pasture."
+        ))
+
+    if intake.lysine_g_per_day < req.lysine_g_per_day:
+        recs.append(Recommendation(
+            title="Boost essential amino acids (lysine)",
+            impact_estimate={"lysine_g_per_day": req.lysine_g_per_day - intake.lysine_g_per_day},
+            why="Supports topline and muscle repair.",
+            how_to_apply="Add 1–2 kg/day alfalfa or 0.1–0.2 kg/day protein balancer."
+        ))
+
+    for w in intake.starch_warnings:
+        recs.append(Recommendation(
+            title="Reduce per-meal starch load",
+            impact_estimate={},
+            why=w,
+            how_to_apply="Split into smaller meals; replace some starch with fat/fiber; avoid large grain <4h pre-work."
+        ))
+
+    return recs
+----8<----
+
+D) OVERWRITE backend/app/main.py with:
+----8<---- backend/app/main.py
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+from .db import get_db
+from .schemas import AnalyzeRequest, AnalyzeResponse, HorseProfile, DietInput
+from .engine import estimate_requirements, analyze_intake, compare, recommend
+
+app = FastAPI(title="EquiFuel Pro API", version="0.1.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], allow_credentials=True,
+    allow_methods=["*"], allow_headers=["*"]
+)
+
+@app.get("/api/healthz")
+def healthz():
+    return {"status": "ok"}
+
+@app.post("/api/analyze", response_model=AnalyzeResponse)
+def analyze_nutrition(request: AnalyzeRequest, db: Session = Depends(get_db)):
+    horse: HorseProfile = request.horse_profile
+    diet: DietInput = request.diet
+
+    reqs = estimate_requirements(horse)
+    intake = analyze_intake(diet, horse.weight_kg)
+    gaps = compare(intake, reqs)
+    recs = recommend(intake, reqs, horse, diet)
+
+    education = [
+        "Forage first; add fat for safe extra calories.",
+        "Salt daily; electrolytes around hard work.",
+        "Avoid big grain meals within 4 hours of intense exercise."
+    ]
+    return AnalyzeResponse(
+        requirements=reqs, intake=intake,
+        gaps_excesses=gaps, recommendations=recs,
+        education_snippets=education
+    )
+----8<----
+
+E) OVERWRITE frontend/package.json with stable, Replit-friendly versions:
+----8<---- frontend/package.json
+{
+  "name": "frontend",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port ${PORT:-4173}",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "6.26.2",
+    "zustand": "4.5.2"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.5",
+    "@types/react-dom": "18.3.0",
+    "@playwright/test": "1.46.1",
+    "tailwindcss": "3.4.10",
+    "typescript": "5.4.5",
+    "vite": "5.4.6",
+    "@vitejs/plugin-react": "4.3.1"
+  }
+}
+----8<----
+
+F) Do a clean restart so changes load:
+- If you use a run script, just stop **Run** and click **Run** again.
+- Or run these commands in the shell from repo root:
+
+----8<---- shell
+pkill -f uvicorn || true
+pkill -f vite || true
+cd frontend && rm -rf node_modules .vite && npm i && cd ..
+# Start backend and frontend your usual way (e.g., .replit_run.sh or two tabs)
+----8<----
+
+G) Quick sanity test: POST to /api/analyze (after services up):
+Body:
+{
+  "horse_profile": {
+    "name": "Atlas",
+    "weight_kg": 600,
+    "age_years": 10,
+    "discipline": "jumping",
+    "workload_level": "heavy",
+    "climate": "temperate"
+  },
+  "diet": {
+    "forages": [
+      {"name":"Timothy hay","type":"grass","dm_percent":90,"amount_kg_asfed_per_day":8.0,"de_mcal_per_kg":1.97,"crude_protein_percent":9.0,"calcium_percent":0.4,"phosphorus_percent":0.25}
+    ],
+    "feeds": [
+      {"name":"Performance Mix","type":"concentrate","dm_percent":90,"amount_kg_asfed_per_day":3.0,"de_mcal_per_kg":3.3,"crude_protein_percent":12.0,"starch_percent":18.0}
+    ],
+    "supplements": [
+      {"name":"Salt","form":"powder","amount_per_day":36,"actives_json":{"NaCl_g":36}},
+      {"name":"Vitamin E","form":"capsule","amount_per_day":1000,"actives_json":{"vitE_IU":1000}},
+      {"name":"Flax oil","form":"oil","amount_per_day":120,"actives_json":{"oil_ml":120}}
+    ]
+  }
+}
+
+EXPECTED: 200 OK with requirements, intake, gaps_excesses, and a few recommendations.

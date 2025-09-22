@@ -9,6 +9,7 @@ import Card, {
 import Button from "../components/ui/Button";
 import Badge from "../components/ui/Badge";
 import NutrientBar from "../components/NutrientBar";
+import SaltCard from "../components/SaltCard";
 import { useToastContext } from "../contexts/ToastContext";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -35,7 +36,7 @@ interface AnalysisResponse {
 }
 
 const Results: React.FC = () => {
-  const { horseProfile, dietInput, schedule, isLoading, setIsLoading, error, setError } =
+  const { horseProfile, dietInput, schedule, isLoading, setIsLoading, error, setError, addSaltSupplement } =
     useStore();
   const { showError } = useToastContext();
   const [analysisData, setAnalysisData] = useState<AnalysisResponse | null>(
@@ -44,6 +45,7 @@ const Results: React.FC = () => {
   const [expandedRecommendations, setExpandedRecommendations] = useState<
     Set<number>
   >(new Set());
+  const [isAddingSalt, setIsAddingSalt] = useState(false);
 
   // Check if we have enough data for analysis
   const hasValidProfile = horseProfile.name && horseProfile.weight_kg > 0;
@@ -106,6 +108,22 @@ const Results: React.FC = () => {
       newExpanded.add(index);
     }
     setExpandedRecommendations(newExpanded);
+  };
+
+  const handleAddSalt = async () => {
+    setIsAddingSalt(true);
+    
+    try {
+      // Add salt supplement to store
+      addSaltSupplement();
+      
+      // Re-analyze with the updated diet
+      await performAnalysis();
+    } catch (error) {
+      console.error("Error adding salt:", error);
+    } finally {
+      setIsAddingSalt(false);
+    }
   };
 
   const getRecommendationIcon = (title: string) => {
@@ -348,6 +366,13 @@ const Results: React.FC = () => {
 
       {analysisData && (
         <div className="space-y-8">
+          {/* Salt & Electrolytes Card */}
+          <SaltCard 
+            recommendations={analysisData.recommendations}
+            onAddSalt={handleAddSalt}
+            isAnalyzing={isAddingSalt}
+          />
+
           {/* Nutrient Bars */}
           <Card>
             <CardHeader>

@@ -77,6 +77,7 @@ interface Store {
     supplement: Partial<SupplementItem>,
   ) => void;
   removeSupplement: (index: number) => void;
+  addSaltSupplement: () => void;
   resetDietInput: () => void;
 
   // Schedule state
@@ -208,6 +209,33 @@ export const useStore = create<Store>((set) => ({
         supplements: state.dietInput.supplements.filter((_, i) => i !== index),
       },
     })),
+
+  addSaltSupplement: () =>
+    set((state) => {
+      // Check if salt already exists
+      const hasSalt = state.dietInput.supplements.some(supp => 
+        supp.name?.toLowerCase().includes("salt") || 
+        supp.name?.toLowerCase().includes("nacl")
+      );
+      
+      if (hasSalt) {
+        return state; // Don't add if already exists
+      }
+
+      const saltSupplement: SupplementItem = {
+        supplement_id: Date.now(), // Generate unique ID
+        amount_per_day: 28,
+        unit: "g",
+        name: "Salt (NaCl)"
+      };
+
+      return {
+        dietInput: {
+          ...state.dietInput,
+          supplements: [...state.dietInput.supplements, saltSupplement],
+        },
+      };
+    }),
 
   resetDietInput: () => set({ dietInput: defaultDietInput }),
 

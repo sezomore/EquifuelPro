@@ -109,7 +109,7 @@ def compare(intake: Intake, req: Requirements) -> List[GapExcess]:
         out.append(GapExcess(nutrient=n, status=status, delta=d))
     return out
 
-def recommend(intake: Intake, req: Requirements, horse: HorseProfile, diet: DietInput) -> List[Recommendation]:
+def recommend(intake: Intake, req: Requirements, horse: HorseProfile, diet: DietInput, schedule: Optional[Schedule] = None) -> List[Recommendation]:
     recs: List[Recommendation] = []
 
     de_gap = req.de_mcal_per_day - intake.de_mcal_per_day
@@ -155,6 +155,26 @@ def recommend(intake: Intake, req: Requirements, horse: HorseProfile, diet: Diet
             impact_estimate={},
             why=w,
             how_to_apply="Split into smaller meals; replace some starch with fat/fiber; avoid large grain <4h pre-work."
+        ))
+
+    # Salt & Electrolyte baseline recommendations - always evaluate before returning
+    if intake.na_g_per_day < req.na_g_per_day or horse.workload_level in ["moderate", "heavy", "very_heavy"]:
+        recs.append(Recommendation(
+            title="Daily Salt Baseline",
+            impact_estimate={"Na_g_per_day": max(0, req.na_g_per_day - intake.na_g_per_day)},
+            why="Working horses need consistent salt supplementation for sweat replacement and water balance.",
+            how_to_apply="Top-dress 28–56 g NaCl/day (2–4 Tbsp) in heavy/hot work; free-choice water.",
+            discipline_tag=horse.discipline
+        ))
+
+    # Add electrolyte plan if schedule exists with work blocks
+    if schedule and schedule.work_blocks:
+        recs.append(Recommendation(
+            title="Electrolyte plan for work days",
+            impact_estimate={},
+            why="Targeted electrolyte support around intense exercise prevents dehydration and maintains performance.",
+            how_to_apply="Dose electrolyte night before & morning of intense work; small doses after. Never make electrolyte the only water.",
+            discipline_tag=horse.discipline
         ))
 
     return recs

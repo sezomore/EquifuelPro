@@ -25,7 +25,7 @@ def analyze_nutrition(request: AnalyzeRequest, db: Session = Depends(get_db)):
     reqs = estimate_requirements(horse)
     intake = analyze_intake(diet, horse.weight_kg)
     gaps = compare(intake, reqs)
-    recs = recommend(intake, reqs, horse, diet)
+    recs = recommend(intake, reqs, horse, diet, request.schedule)
     
     # Check feeding schedule timing if provided
     timing_warnings = check_timing(diet, request.schedule, horse.weight_kg)

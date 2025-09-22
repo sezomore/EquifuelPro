@@ -1,6 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+# Import models to ensure they are registered with SQLAlchemy
+from . import models
+
 app = FastAPI(
     title="EquiFuel Pro API",
     description="API for equine sports nutrition management",

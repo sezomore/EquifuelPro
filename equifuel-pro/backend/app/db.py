@@ -1,12 +1,14 @@
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
-from .config import settings
+
+# Database URL - using SQLite for development
+DATABASE_URL = "sqlite:///./equifuel_pro.db"
 
 # Create SQLAlchemy engine
 engine = create_engine(
-    settings.database_url,
-    connect_args={"check_same_thread": False} if "sqlite" in settings.database_url else {}
+    DATABASE_URL,
+    connect_args={"check_same_thread": False}
 )
 
 # Create SessionLocal class

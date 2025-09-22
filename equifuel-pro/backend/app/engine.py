@@ -1,7 +1,9 @@
-from typing import List
+from typing import List, Optional
+from datetime import datetime, timedelta
 from .schemas import (
     HorseProfile, DietInput, Requirements, Intake, GapExcess, Recommendation
 )
+from .schemas_schedule import Schedule
 from .constants import (
     DEFAULT_DM, LysineFracOfCP, OIL_MCAL_PER_KG, ML_TO_G_OIL,
     SAFE_GRAIN_MEAL_FRACTION_BW, STARCH_LIMIT_G_PER_KG_BW
@@ -156,3 +158,65 @@ def recommend(intake: Intake, req: Requirements, horse: HorseProfile, diet: Diet
         ))
 
     return recs
+
+def check_timing(diet: DietInput, schedule: Optional[Schedule], bw_kg: float) -> List[str]:
+    """Check for timing conflicts between grain meals and work blocks"""
+    warnings: List[str] = []
+    
+    if not schedule or not schedule.work_blocks or not schedule.meals:
+        return warnings
+    
+    # Find meals that contain grain (feeds with starch > 0 or any non-forage feed)
+    grain_meals = []
+    for meal in schedule.meals:
+        has_grain = False
+        
+        # Check if any feeds in the diet contain grain
+        for feed in diet.feeds:
+            # Assume grain if starch_percent > 0 or if type is not "forage"
+            is_grain = False
+            if hasattr(feed, 'starch_percent') and feed.starch_percent and feed.starch_percent > 0:
+                is_grain = True
+            elif not hasattr(feed, 'type') or feed.type != "forage":
+                is_grain = True
+            
+            if is_grain:
+                has_grain = True
+                break
+        
+        if has_grain:
+            grain_meals.append(meal)
+    
+    if not grain_meals:
+        return warnings
+    
+    # Check each work block against grain meals
+    for work_time_str in schedule.work_blocks:
+        try:
+            work_hour, work_min = map(int, work_time_str.split(':'))
+            work_time = datetime(2024, 1, 1, work_hour, work_min)
+            
+            for meal in grain_meals:
+                meal_hour, meal_min = map(int, meal.time_24h.split(':'))
+                meal_time = datetime(2024, 1, 1, meal_hour, meal_min)
+                
+                # Calculate time difference (work time - meal time)
+                time_diff = work_time - meal_time
+                
+                # Handle day boundary crossover
+                if time_diff.total_seconds() < 0:
+                    time_diff = timedelta(days=1) + time_diff
+                
+                hours_diff = time_diff.total_seconds() / 3600
+                
+                # Warn if work occurs within 4 hours after grain meal
+                if 0 < hours_diff < 4:
+                    warnings.append(
+                        f"Work at {work_time_str} occurs {hours_diff:.1f}h after grain; avoid grain <4h pre-work."
+                    )
+                    
+        except (ValueError, IndexError):
+            # Skip malformed time strings
+            continue
+    
+    return warnings

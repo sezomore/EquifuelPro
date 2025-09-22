@@ -22,6 +22,7 @@ interface AnalysisResponse {
     nutrient: string;
     status: string;
     percent_of_requirement: number;
+    delta?: number;
   }>;
   recommendations: Array<{
     title: string;
@@ -578,14 +579,14 @@ const Results: React.FC = () => {
           {/* What-If Panel */}
           <WhatIfPanel 
             currentIntake={{
-              de_mcal_per_day: analysisData.intake.de_mcal || 0,
-              cp_g_per_day: analysisData.intake.crude_protein_g || 0,
-              lysine_g_per_day: analysisData.intake.lysine_g || 0,
-              na_g_per_day: analysisData.intake.sodium_g || 0,
-              cl_g_per_day: analysisData.intake.chloride_g || 0,
-              vit_e_iu_per_day: analysisData.intake.vitamin_e_iu || 0,
+              de_mcal_per_day: analysisData.intake.de_mcal_per_day || 0,
+              cp_g_per_day: analysisData.intake.cp_g_per_day || 0,
+              lysine_g_per_day: analysisData.intake.lysine_g_per_day || 0,
+              na_g_per_day: analysisData.intake.na_g_per_day || 0,
+              cl_g_per_day: analysisData.intake.cl_g_per_day || 0,
+              vit_e_iu_per_day: analysisData.intake.vit_e_iu_per_day || 0,
             }}
-            currentWarnings={analysisData.intake.starch_warnings || []}
+            currentGaps={analysisData.gaps_excesses || []}
           />
 
           {/* Action Buttons */}

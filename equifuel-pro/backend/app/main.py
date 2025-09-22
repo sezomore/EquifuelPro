@@ -57,15 +57,23 @@ def whatif_analysis(request: WhatIfRequest, db: Session = Depends(get_db)):
     diet: DietInput = deepcopy(request.diet)  # Clone the diet
     tweaks = request.tweaks
     
-    # Add temporary oil supplement if specified
+    # Add temporary oil as a pseudo-feed if specified
     if tweaks.oil_ml is not None and tweaks.oil_ml > 0:
-        oil_supplement = SupplementItem(
+        # Convert oil ml to kg: 1ml oil ≈ 0.00092 kg
+        # Oil provides ~9.0 Mcal DE/kg, minimal protein/lysine
+        oil_kg = tweaks.oil_ml * 0.00092
+        oil_feed = ForageItem(
             name="Oil (temp)",
-            form="liquid",
-            amount_per_day=tweaks.oil_ml,
-            actives_json={"oil_ml": tweaks.oil_ml}
+            type="fat",
+            dm_percent=99.0,
+            amount_kg_asfed_per_day=oil_kg,
+            de_mcal_per_kg=9.0,
+            crude_protein_percent=0.0,
+            calcium_percent=0.0,
+            phosphorus_percent=0.0,
+            starch_percent=0.0
         )
-        diet.supplements.append(oil_supplement)
+        diet.feeds.append(oil_feed)
     
     # Add temporary alfalfa forage if specified
     if tweaks.alfalfa_kg is not None and tweaks.alfalfa_kg > 0:

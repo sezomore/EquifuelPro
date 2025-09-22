@@ -38,10 +38,14 @@ interface WhatIfPanelProps {
     cl_g_per_day: number;
     vit_e_iu_per_day: number;
   };
-  currentWarnings: string[];
+  currentGaps: Array<{
+    nutrient: string;
+    status: string;
+    delta: number;
+  }>;
 }
 
-const WhatIfPanel: React.FC<WhatIfPanelProps> = ({ currentIntake }) => {
+const WhatIfPanel: React.FC<WhatIfPanelProps> = ({ currentIntake, currentGaps }) => {
   const { horseProfile, dietInput } = useStore();
   const [oilMl, setOilMl] = useState(0);
   const [alfalfaKg, setAlfalfaKg] = useState(0);
@@ -101,10 +105,15 @@ const WhatIfPanel: React.FC<WhatIfPanelProps> = ({ currentIntake }) => {
   const getWarningsCleared = (): string[] => {
     if (!whatIfData) return [];
     
-    // Check if any gaps moved from deficit to ok
+    // Check if any gaps moved from deficit/excess to ok
     const clearedWarnings: string[] = [];
-    whatIfData.gaps_excesses.forEach(gap => {
-      if (gap.status === "ok") {
+    whatIfData.gaps_excesses.forEach(whatIfGap => {
+      const baselineGap = currentGaps.find(g => g.nutrient === whatIfGap.nutrient);
+      
+      // If baseline was deficit/excess and what-if is ok, it's an improvement
+      if (baselineGap && 
+          (baselineGap.status === "deficit" || baselineGap.status === "excess") && 
+          whatIfGap.status === "ok") {
         const nutrientMap: Record<string, string> = {
           "DE": "Energy",
           "CP": "Protein", 
@@ -112,8 +121,8 @@ const WhatIfPanel: React.FC<WhatIfPanelProps> = ({ currentIntake }) => {
           "Sodium": "Salt/Electrolytes",
           "Chloride": "Electrolytes"
         };
-        const friendlyName = nutrientMap[gap.nutrient] || gap.nutrient;
-        clearedWarnings.push(`${friendlyName} adequate`);
+        const friendlyName = nutrientMap[whatIfGap.nutrient] || whatIfGap.nutrient;
+        clearedWarnings.push(`${friendlyName} improved`);
       }
     });
     

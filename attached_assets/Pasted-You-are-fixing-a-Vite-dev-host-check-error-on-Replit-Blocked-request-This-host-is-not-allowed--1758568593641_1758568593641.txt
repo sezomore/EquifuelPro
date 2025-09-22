@@ -1,0 +1,74 @@
+You are fixing a Vite dev host check error on Replit (“Blocked request. This host … is not allowed.”). Make these exact changes and run the listed commands.
+
+1) OVERWRITE the frontend Vite config.
+
+- If the project uses JavaScript config, create/overwrite **frontend/vite.config.js** with:
+
+----8<---- (frontend/vite.config.js)
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: true,
+    port: 5173,
+    strictPort: false,
+
+    // Allow Replit’s dynamic preview domains
+    // Leading dot = any subdomain
+    allowedHosts: [
+      '.replit.dev',
+      '.spock.replit.dev',
+      '.repl.co',
+      'localhost',
+      '127.0.0.1'
+    ],
+
+    // Stabilize HMR over Replit’s HTTPS proxy
+    hmr: {
+      protocol: 'wss',
+      host: process.env.REPLIT_DOMAIN || undefined,
+      clientPort: 443
+    }
+  }
+})
+----8<----
+
+- If the project uses TypeScript config instead, create/overwrite **frontend/vite.config.ts** with the same object above (TypeScript syntax identical here).
+
+2) Ensure only ONE Vite config file is active.
+- If both vite.config.js and vite.config.ts exist, KEEP ONLY ONE. Prefer whichever the app already imports. Delete the other to avoid conflicts.
+
+3) RESTART the frontend dev server cleanly so the new config is picked up.
+Run these commands in the Replit shell (root of repo):
+
+----8<---- (shell)
+pkill -f vite || true
+cd frontend
+rm -rf node_modules .vite
+npm i
+npm run dev -- --host 0.0.0.0 --port 5173 &
+cd ..
+----8<----
+
+(If you use a `.replit_run.sh`, simply stop “Run” and click “Run” again after the edit; the script will relaunch both services.)
+
+4) Verify:
+- Open the Replit preview for the frontend (port 5173). The “Blocked request” message should be gone.
+- Backend remains available at /api/healthz on port 8000.
+
+5) If (rare) the error persists on your instance, DEV-ONLY fallback:
+- Replace the `server` block’s `allowedHosts` with `allowedHosts: true` (boolean) and keep the `hmr` block:
+
+----8<---- (fallback snippet)
+server: {
+  host: true,
+  port: 5173,
+  strictPort: false,
+  allowedHosts: true,
+  hmr: { protocol: 'wss', host: process.env.REPLIT_DOMAIN || undefined, clientPort: 443 }
+}
+----8<----
+
+Make these edits exactly, remove any duplicate Vite configs, and restart the dev server as shown.

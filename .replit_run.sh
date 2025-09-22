@@ -15,10 +15,10 @@ cd ../..
 sleep 2
 echo "${GREEN}Backend started (pid $BACK_PID). Try GET /api/healthz once frontend is up.${RESET}"
 
-echo "${YELLOW}Starting frontend (Vite) on :5000...${RESET}"
+echo "${YELLOW}Starting frontend (Vite) on :5173...${RESET}"
 cd equifuel-pro/frontend
 # Pass host flag explicitly; vite.config.js already allows dynamic hosts
-npm run dev -- --host 0.0.0.0 --port 5000 &
+npm run dev -- --host 0.0.0.0 --port 5173 &
 FRONT_PID=$!
 cd ../..
 

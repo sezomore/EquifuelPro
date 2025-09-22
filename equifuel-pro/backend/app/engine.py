@@ -124,14 +124,7 @@ def recommend(intake: Intake, req: Requirements, horse: HorseProfile, diet: Diet
             citations="High-fat diets spare glycogen; reduce heat."
         ))
 
-    if intake.na_g_per_day < req.na_g_per_day * 0.9:
-        recs.append(Recommendation(
-            title="Ensure daily salt/electrolytes",
-            impact_estimate={"Na_g_per_day": req.na_g_per_day - intake.na_g_per_day},
-            why="Sweat losses increase Na/K/Cl needs; salt encourages drinking.",
-            how_to_apply="Add 28–56 g NaCl/day for heavy/hot work; electrolytes before/after hard sessions.",
-            discipline_tag=horse.discipline
-        ))
+    # Removed duplicate salt recommendation - handled by Daily Salt Baseline below
 
     if intake.vit_e_iu_per_day < req.vit_e_iu_per_day:
         recs.append(Recommendation(

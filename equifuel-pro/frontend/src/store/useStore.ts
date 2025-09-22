@@ -35,6 +35,7 @@ export interface SupplementItem {
   amount_per_day: number;
   unit: "servings" | "g" | "ml";
   name?: string; // For display purposes
+  actives_json?: Record<string, number>; // For nutrient content
 }
 
 export interface DietInput {
@@ -226,7 +227,10 @@ export const useStore = create<Store>((set) => ({
         supplement_id: Date.now(), // Generate unique ID
         amount_per_day: 28,
         unit: "g",
-        name: "Salt (NaCl)"
+        name: "Salt (NaCl)",
+        actives_json: {
+          NaCl_g: 28
+        }
       };
 
       return {

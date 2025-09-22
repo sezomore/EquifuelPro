@@ -6,12 +6,14 @@ used in equine nutrition management. All values are based on typical analysis
 ranges and industry standards.
 """
 
-from sqlalchemy.orm import Session
-from sqlalchemy import select
-from typing import List, Dict, Any
 import logging
-from .models import LibraryForage, LibraryFeed, LibrarySupplement
+from typing import Dict, List
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from .db import SessionLocal
+from .models import LibraryFeed, LibraryForage, LibrarySupplement
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +22,7 @@ def get_or_create_forage(db: Session, name: str, **kwargs) -> LibraryForage:
     """Get existing forage or create new one with upsert behavior"""
     stmt = select(LibraryForage).where(LibraryForage.name == name)
     existing = db.execute(stmt).scalar_one_or_none()
-    
+
     if existing:
         # Update existing record
         for key, value in kwargs.items():
@@ -37,7 +39,7 @@ def get_or_create_feed(db: Session, name: str, **kwargs) -> LibraryFeed:
     """Get existing feed or create new one with upsert behavior"""
     stmt = select(LibraryFeed).where(LibraryFeed.name == name)
     existing = db.execute(stmt).scalar_one_or_none()
-    
+
     if existing:
         # Update existing record
         for key, value in kwargs.items():
@@ -54,7 +56,7 @@ def get_or_create_supplement(db: Session, name: str, **kwargs) -> LibrarySupplem
     """Get existing supplement or create new one with upsert behavior"""
     stmt = select(LibrarySupplement).where(LibrarySupplement.name == name)
     existing = db.execute(stmt).scalar_one_or_none()
-    
+
     if existing:
         # Update existing record
         for key, value in kwargs.items():
@@ -69,7 +71,7 @@ def get_or_create_supplement(db: Session, name: str, **kwargs) -> LibrarySupplem
 
 def seed_forages(db: Session) -> List[LibraryForage]:
     """Seed common forage types with realistic nutritional values"""
-    
+
     forages_data = [
         {
             "name": "Timothy Hay",
@@ -83,11 +85,11 @@ def seed_forages(db: Session) -> List[LibraryForage]:
             "calcium_percent": 0.4,
             "phosphorus_percent": 0.22,
             "magnesium_percent": 0.12,
-            "potassium_percent": 1.8
+            "potassium_percent": 1.8,
         },
         {
             "name": "Alfalfa Hay",
-            "category": "hay", 
+            "category": "hay",
             "description": "Premium alfalfa hay, leafy with good color. High protein and calcium, excellent for performance horses and growing animals.",
             "dry_matter_percent": 90.0,
             "de_mcal_per_kg": 2.2,
@@ -97,7 +99,7 @@ def seed_forages(db: Session) -> List[LibraryForage]:
             "calcium_percent": 1.35,  # High calcium in alfalfa
             "phosphorus_percent": 0.24,
             "magnesium_percent": 0.28,
-            "potassium_percent": 2.4
+            "potassium_percent": 2.4,
         },
         {
             "name": "Mixed Grass Pasture",
@@ -111,7 +113,7 @@ def seed_forages(db: Session) -> List[LibraryForage]:
             "calcium_percent": 0.45,
             "phosphorus_percent": 0.35,
             "magnesium_percent": 0.18,
-            "potassium_percent": 2.5
+            "potassium_percent": 2.5,
         },
         {
             "name": "Orchard Grass Hay",
@@ -125,27 +127,27 @@ def seed_forages(db: Session) -> List[LibraryForage]:
             "calcium_percent": 0.38,
             "phosphorus_percent": 0.28,
             "magnesium_percent": 0.15,
-            "potassium_percent": 2.0
-        }
+            "potassium_percent": 2.0,
+        },
     ]
-    
+
     forages = []
     for forage_data in forages_data:
         forage = get_or_create_forage(db, **forage_data)
         forages.append(forage)
-    
+
     logger.info(f"Seeded {len(forages)} forage entries")
     return forages
 
 
 def seed_feeds(db: Session) -> List[LibraryFeed]:
     """Seed common commercial feed types with realistic nutritional values"""
-    
+
     feeds_data = [
         {
             "name": "Performance Mix - Moderate Starch",
             "manufacturer": "EquiFuel Nutrition",
-            "category": "concentrate", 
+            "category": "concentrate",
             "description": "Textured sweet feed for performance horses. Balanced nutrition with moderate starch levels, fortified with vitamins and minerals.",
             "dry_matter_percent": 90.0,
             "de_mcal_per_kg": 3.2,
@@ -161,7 +163,7 @@ def seed_feeds(db: Session) -> List[LibraryFeed]:
             "sodium_percent": 0.35,
             "vitamin_a_iu_per_kg": 12000.0,
             "vitamin_d_iu_per_kg": 2000.0,
-            "vitamin_e_iu_per_kg": 200.0
+            "vitamin_e_iu_per_kg": 200.0,
         },
         {
             "name": "Low-Starch Balancer",
@@ -182,7 +184,7 @@ def seed_feeds(db: Session) -> List[LibraryFeed]:
             "sodium_percent": 0.8,
             "vitamin_a_iu_per_kg": 30000.0,
             "vitamin_d_iu_per_kg": 5000.0,
-            "vitamin_e_iu_per_kg": 800.0
+            "vitamin_e_iu_per_kg": 800.0,
         },
         {
             "name": "Whole Oats",
@@ -203,7 +205,7 @@ def seed_feeds(db: Session) -> List[LibraryFeed]:
             "sodium_percent": 0.02,
             "vitamin_a_iu_per_kg": 0.0,  # Minimal vitamins in plain oats
             "vitamin_d_iu_per_kg": 0.0,
-            "vitamin_e_iu_per_kg": 15.0
+            "vitamin_e_iu_per_kg": 15.0,
         },
         {
             "name": "Beet Pulp Pellets",
@@ -224,22 +226,22 @@ def seed_feeds(db: Session) -> List[LibraryFeed]:
             "sodium_percent": 0.25,
             "vitamin_a_iu_per_kg": 0.0,
             "vitamin_d_iu_per_kg": 0.0,
-            "vitamin_e_iu_per_kg": 5.0
-        }
+            "vitamin_e_iu_per_kg": 5.0,
+        },
     ]
-    
+
     feeds = []
     for feed_data in feeds_data:
         feed = get_or_create_feed(db, **feed_data)
         feeds.append(feed)
-    
+
     logger.info(f"Seeded {len(feeds)} feed entries")
     return feeds
 
 
 def seed_supplements(db: Session) -> List[LibrarySupplement]:
     """Seed common supplement types with realistic nutritional values"""
-    
+
     supplements_data = [
         {
             "name": "Plain Salt",
@@ -266,7 +268,7 @@ def seed_supplements(db: Session) -> List[LibrarySupplement]:
         },
         {
             "name": "Algae-Based Omega-3 Oil",
-            "manufacturer": "Marine Source Nutrition", 
+            "manufacturer": "Marine Source Nutrition",
             "category": "oil",
             "form": "liquid",
             "serving_size_g": 30.0,
@@ -290,7 +292,7 @@ def seed_supplements(db: Session) -> List[LibrarySupplement]:
             "name": "MSM (Methylsulfonylmethane)",
             "manufacturer": "Joint Support Plus",
             "category": "joint",
-            "form": "powder", 
+            "form": "powder",
             "serving_size_g": 15.0,
             "description": "Organic sulfur compound supporting joint health and recovery. Popular supplement for performance horses.",
             "de_mcal_per_serving": 0.0,
@@ -341,38 +343,38 @@ def seed_supplements(db: Session) -> List[LibrarySupplement]:
             "selenium_mg_per_serving": 3.0,
             "vitamin_a_iu_per_serving": 2500.0,
             "vitamin_e_iu_per_serving": 50.0,
-        }
+        },
     ]
-    
+
     supplements = []
     for supplement_data in supplements_data:
         supplement = get_or_create_supplement(db, **supplement_data)
         supplements.append(supplement)
-    
+
     logger.info(f"Seeded {len(supplements)} supplement entries")
     return supplements
 
 
 def seed_all_library_data(db: Session) -> Dict[str, int]:
     """Seed all library data and return counts"""
-    
+
     logger.info("Starting database seeding...")
-    
+
     # Seed all data types
     forages = seed_forages(db)
     feeds = seed_feeds(db)
     supplements = seed_supplements(db)
-    
+
     # Commit all changes
     db.commit()
-    
+
     counts = {
         "forages": len(forages),
-        "feeds": len(feeds), 
+        "feeds": len(feeds),
         "supplements": len(supplements),
-        "total": len(forages) + len(feeds) + len(supplements)
+        "total": len(forages) + len(feeds) + len(supplements),
     }
-    
+
     logger.info(f"Database seeding complete: {counts}")
     return counts
 

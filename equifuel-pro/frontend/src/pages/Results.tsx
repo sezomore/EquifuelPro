@@ -1,188 +1,210 @@
-import React, { useState, useEffect } from 'react'
-import { useStore } from '../store/useStore'
-import { Link } from 'react-router-dom'
-import Card, { CardHeader, CardTitle, CardContent } from '../components/ui/Card'
-import Button from '../components/ui/Button'
-import Badge from '../components/ui/Badge'
-import NutrientBar from '../components/NutrientBar'
-import { useToastContext } from '../contexts/ToastContext'
+import React, { useState, useEffect } from "react";
+import { useStore } from "../store/useStore";
+import { Link } from "react-router-dom";
+import Card, {
+  CardHeader,
+  CardTitle,
+  CardContent,
+} from "../components/ui/Card";
+import Button from "../components/ui/Button";
+import Badge from "../components/ui/Badge";
+import NutrientBar from "../components/NutrientBar";
+import { useToastContext } from "../contexts/ToastContext";
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 interface AnalysisResponse {
-  requirements: any
-  intake: any
+  requirements: any;
+  intake: any;
   gaps_excesses: Array<{
-    nutrient: string
-    status: string
-    percent_of_requirement: number
-  }>
+    nutrient: string;
+    status: string;
+    percent_of_requirement: number;
+  }>;
   recommendations: Array<{
-    priority: string
-    message: string
-    context?: string
-    risks?: string
-  }>
+    priority: string;
+    message: string;
+    context?: string;
+    risks?: string;
+  }>;
   education_snippets: Array<{
-    nutrient: string
-    snippet: string
-  }>
+    nutrient: string;
+    snippet: string;
+  }>;
 }
 
 const Results: React.FC = () => {
-  const { horseProfile, dietInput, isLoading, setIsLoading, error, setError } = useStore()
-  const { showError } = useToastContext()
-  const [analysisData, setAnalysisData] = useState<AnalysisResponse | null>(null)
-  const [expandedRecommendations, setExpandedRecommendations] = useState<Set<number>>(new Set())
+  const { horseProfile, dietInput, isLoading, setIsLoading, error, setError } =
+    useStore();
+  const { showError } = useToastContext();
+  const [analysisData, setAnalysisData] = useState<AnalysisResponse | null>(
+    null,
+  );
+  const [expandedRecommendations, setExpandedRecommendations] = useState<
+    Set<number>
+  >(new Set());
 
   // Check if we have enough data for analysis
-  const hasValidProfile = horseProfile.name && horseProfile.weight_kg > 0
-  const hasDietItems = dietInput.forages.length > 0 || 
-                       dietInput.feeds.length > 0 || 
-                       dietInput.supplements.length > 0
+  const hasValidProfile = horseProfile.name && horseProfile.weight_kg > 0;
+  const hasDietItems =
+    dietInput.forages.length > 0 ||
+    dietInput.feeds.length > 0 ||
+    dietInput.supplements.length > 0;
 
-  const canAnalyze = hasValidProfile && hasDietItems
+  const canAnalyze = hasValidProfile && hasDietItems;
 
   useEffect(() => {
     if (canAnalyze) {
-      performAnalysis()
+      performAnalysis();
     }
-  }, [canAnalyze])
+  }, [canAnalyze]);
 
   const performAnalysis = async () => {
-    if (!canAnalyze) return
+    if (!canAnalyze) return;
 
-    setIsLoading(true)
-    setError(null)
-    
+    setIsLoading(true);
+    setError(null);
+
     try {
       const response = await fetch(`${API_URL}/api/analyze`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json'
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           horse_profile: horseProfile,
-          diet_input: dietInput
-        })
-      })
+          diet_input: dietInput,
+        }),
+      });
 
       if (response.ok) {
-        const data = await response.json()
-        setAnalysisData(data)
+        const data = await response.json();
+        setAnalysisData(data);
       } else {
-        const errorData = await response.json()
-        const errorMsg = errorData.detail || 'Analysis failed'
-        setError(errorMsg)
-        showError(errorMsg, 'Analysis Error')
+        const errorData = await response.json();
+        const errorMsg = errorData.detail || "Analysis failed";
+        setError(errorMsg);
+        showError(errorMsg, "Analysis Error");
       }
     } catch (error) {
-      console.error('Analysis error:', error)
-      const errorMsg = 'Unable to connect to analysis service'
-      setError(errorMsg)
-      showError(errorMsg, 'Connection Error')
+      console.error("Analysis error:", error);
+      const errorMsg = "Unable to connect to analysis service";
+      setError(errorMsg);
+      showError(errorMsg, "Connection Error");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const toggleRecommendation = (index: number) => {
-    const newExpanded = new Set(expandedRecommendations)
+    const newExpanded = new Set(expandedRecommendations);
     if (newExpanded.has(index)) {
-      newExpanded.delete(index)
+      newExpanded.delete(index);
     } else {
-      newExpanded.add(index)
+      newExpanded.add(index);
     }
-    setExpandedRecommendations(newExpanded)
-  }
+    setExpandedRecommendations(newExpanded);
+  };
 
   const getPriorityVariant = (priority: string) => {
     switch (priority.toLowerCase()) {
-      case 'critical': return 'critical'
-      case 'high': return 'high'
-      case 'medium': return 'medium'
-      case 'low': return 'low'
-      default: return 'info'
+      case "critical":
+        return "critical";
+      case "high":
+        return "high";
+      case "medium":
+        return "medium";
+      case "low":
+        return "low";
+      default:
+        return "info";
     }
-  }
+  };
 
   const getKeyNutrients = () => {
-    if (!analysisData) return []
-    
-    const { requirements, intake } = analysisData
-    
+    if (!analysisData) return [];
+
+    const { requirements, intake } = analysisData;
+
     return [
       {
-        name: 'Energy (DE)',
+        name: "Energy (DE)",
         current: intake.de_mcal || 0,
         required: requirements.de_mcal || 0,
-        unit: 'Mcal'
+        unit: "Mcal",
       },
       {
-        name: 'Crude Protein',
+        name: "Crude Protein",
         current: intake.crude_protein_g || 0,
         required: requirements.crude_protein_g || 0,
-        unit: 'g'
+        unit: "g",
       },
       {
-        name: 'Lysine',
+        name: "Lysine",
         current: intake.lysine_g || 0,
         required: requirements.lysine_g || 0,
-        unit: 'g'
+        unit: "g",
       },
       {
-        name: 'Sodium',
+        name: "Sodium",
         current: intake.sodium_g || 0,
         required: requirements.sodium_g || 0,
-        unit: 'g'
+        unit: "g",
       },
       {
-        name: 'Chloride',
+        name: "Chloride",
         current: intake.chloride_g || 0,
         required: requirements.chloride_g || 0,
-        unit: 'g'
+        unit: "g",
       },
       {
-        name: 'Potassium',
+        name: "Potassium",
         current: intake.potassium_g || 0,
         required: requirements.potassium_g || 0,
-        unit: 'g'
+        unit: "g",
       },
       {
-        name: 'Vitamin E',
+        name: "Vitamin E",
         current: intake.vitamin_e_iu || 0,
         required: requirements.vitamin_e_iu || 0,
-        unit: 'IU'
-      }
-    ].map(nutrient => {
-      const percentage = nutrient.required > 0 ? (nutrient.current / nutrient.required) * 100 : 0
-      let status: 'adequate' | 'deficit' | 'excess' = 'adequate'
-      
-      if (percentage < 90) status = 'deficit'
-      else if (percentage > 120) status = 'excess'
-      
-      return { ...nutrient, percentage, status }
-    })
-  }
+        unit: "IU",
+      },
+    ].map((nutrient) => {
+      const percentage =
+        nutrient.required > 0
+          ? (nutrient.current / nutrient.required) * 100
+          : 0;
+      let status: "adequate" | "deficit" | "excess" = "adequate";
+
+      if (percentage < 90) status = "deficit";
+      else if (percentage > 120) status = "excess";
+
+      return { ...nutrient, percentage, status };
+    });
+  };
 
   const getSpecialRatios = () => {
-    if (!analysisData) return null
-    
-    const { intake } = analysisData
-    const calcium = intake.calcium_g || 0
-    const phosphorus = intake.phosphorus_g || 0
-    const starchKg = (intake.starch_g || 0) / 1000
-    
-    const caPRatio = phosphorus > 0 ? calcium / phosphorus : null
-    const starchLoad = horseProfile.weight_kg > 0 ? (starchKg / horseProfile.weight_kg) * 100 : 0
-    
+    if (!analysisData) return null;
+
+    const { intake } = analysisData;
+    const calcium = intake.calcium_g || 0;
+    const phosphorus = intake.phosphorus_g || 0;
+    const starchKg = (intake.starch_g || 0) / 1000;
+
+    const caPRatio = phosphorus > 0 ? calcium / phosphorus : null;
+    const starchLoad =
+      horseProfile.weight_kg > 0
+        ? (starchKg / horseProfile.weight_kg) * 100
+        : 0;
+
     return {
       caPRatio,
       starchLoad,
-      caPStatus: caPRatio && caPRatio >= 1.2 && caPRatio <= 2.5 ? 'good' : 'poor',
-      starchStatus: starchLoad <= 0.2 ? 'good' : 'poor'
-    }
-  }
+      caPStatus:
+        caPRatio && caPRatio >= 1.2 && caPRatio <= 2.5 ? "good" : "poor",
+      starchStatus: starchLoad <= 0.2 ? "good" : "poor",
+    };
+  };
 
   if (!canAnalyze) {
     return (
@@ -197,15 +219,26 @@ const Results: React.FC = () => {
         <Card>
           <CardContent>
             <div className="text-center py-12">
-              <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              <svg
+                className="mx-auto h-12 w-12 text-gray-400"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                />
               </svg>
-              <h3 className="mt-2 text-sm font-medium text-gray-900">No Analysis Data</h3>
+              <h3 className="mt-2 text-sm font-medium text-gray-900">
+                No Analysis Data
+              </h3>
               <p className="mt-1 text-sm text-gray-500">
-                {!hasValidProfile 
-                  ? "Complete your horse profile to get started" 
-                  : "Add forages, feeds, or supplements to analyze the diet"
-                }
+                {!hasValidProfile
+                  ? "Complete your horse profile to get started"
+                  : "Add forages, feeds, or supplements to analyze the diet"}
               </p>
               <div className="mt-6">
                 <Link to="/diet">
@@ -216,7 +249,7 @@ const Results: React.FC = () => {
           </CardContent>
         </Card>
       </div>
-    )
+    );
   }
 
   return (
@@ -245,15 +278,29 @@ const Results: React.FC = () => {
             <div className="bg-red-50 border border-red-200 rounded-md p-4">
               <div className="flex">
                 <div className="flex-shrink-0">
-                  <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                  <svg
+                    className="h-5 w-5 text-red-400"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                      clipRule="evenodd"
+                    />
                   </svg>
                 </div>
                 <div className="ml-3">
-                  <h3 className="text-sm font-medium text-red-800">Analysis Error</h3>
+                  <h3 className="text-sm font-medium text-red-800">
+                    Analysis Error
+                  </h3>
                   <p className="mt-1 text-sm text-red-700">{error}</p>
                   <div className="mt-3">
-                    <Button variant="outline" size="sm" onClick={performAnalysis}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={performAnalysis}
+                    >
                       Try Again
                     </Button>
                   </div>
@@ -290,127 +337,180 @@ const Results: React.FC = () => {
 
           {/* Special Ratios */}
           {(() => {
-            const ratios = getSpecialRatios()
-            return ratios && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Special Considerations</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium text-gray-700">Calcium:Phosphorus Ratio</span>
-                        <Badge variant={ratios.caPStatus === 'good' ? 'success' : 'high'}>
-                          {ratios.caPStatus === 'good' ? 'Optimal' : 'Review'}
-                        </Badge>
+            const ratios = getSpecialRatios();
+            return (
+              ratios && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Special Considerations</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="bg-gray-50 p-4 rounded-lg">
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm font-medium text-gray-700">
+                            Calcium:Phosphorus Ratio
+                          </span>
+                          <Badge
+                            variant={
+                              ratios.caPStatus === "good" ? "success" : "high"
+                            }
+                          >
+                            {ratios.caPStatus === "good" ? "Optimal" : "Review"}
+                          </Badge>
+                        </div>
+                        <p className="text-lg font-semibold text-gray-900 mt-1">
+                          {ratios.caPRatio
+                            ? `${ratios.caPRatio.toFixed(2)}:1`
+                            : "Unknown"}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Target: 1.2-2.5:1
+                        </p>
                       </div>
-                      <p className="text-lg font-semibold text-gray-900 mt-1">
-                        {ratios.caPRatio ? `${ratios.caPRatio.toFixed(2)}:1` : 'Unknown'}
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1">Target: 1.2-2.5:1</p>
-                    </div>
-                    
-                    <div className="bg-gray-50 p-4 rounded-lg">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium text-gray-700">Starch Load</span>
-                        <Badge variant={ratios.starchStatus === 'good' ? 'success' : 'critical'}>
-                          {ratios.starchStatus === 'good' ? 'Safe' : 'High'}
-                        </Badge>
+
+                      <div className="bg-gray-50 p-4 rounded-lg">
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm font-medium text-gray-700">
+                            Starch Load
+                          </span>
+                          <Badge
+                            variant={
+                              ratios.starchStatus === "good"
+                                ? "success"
+                                : "critical"
+                            }
+                          >
+                            {ratios.starchStatus === "good" ? "Safe" : "High"}
+                          </Badge>
+                        </div>
+                        <p className="text-lg font-semibold text-gray-900 mt-1">
+                          {ratios.starchLoad.toFixed(2)}% BW
+                        </p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Target: ≤ 0.2% body weight
+                        </p>
                       </div>
-                      <p className="text-lg font-semibold text-gray-900 mt-1">
-                        {ratios.starchLoad.toFixed(2)}% BW
-                      </p>
-                      <p className="text-xs text-gray-500 mt-1">Target: ≤ 0.2% body weight</p>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )
+                  </CardContent>
+                </Card>
+              )
+            );
           })()}
 
           {/* Recommendations */}
-          {analysisData.recommendations && analysisData.recommendations.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Recommendations</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {analysisData.recommendations.map((rec, index) => (
-                    <div key={index} className="border border-gray-200 rounded-lg">
-                      <div 
-                        className="p-4 cursor-pointer hover:bg-gray-50"
-                        onClick={() => toggleRecommendation(index)}
+          {analysisData.recommendations &&
+            analysisData.recommendations.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Recommendations</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {analysisData.recommendations.map((rec, index) => (
+                      <div
+                        key={index}
+                        className="border border-gray-200 rounded-lg"
                       >
-                        <div className="flex justify-between items-start">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-2">
-                              <Badge variant={getPriorityVariant(rec.priority)}>
-                                {rec.priority}
-                              </Badge>
-                              {horseProfile.discipline && (
-                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                  {horseProfile.discipline}
-                                </span>
-                              )}
+                        <div
+                          className="p-4 cursor-pointer hover:bg-gray-50"
+                          onClick={() => toggleRecommendation(index)}
+                        >
+                          <div className="flex justify-between items-start">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-2">
+                                <Badge
+                                  variant={getPriorityVariant(rec.priority)}
+                                >
+                                  {rec.priority}
+                                </Badge>
+                                {horseProfile.discipline && (
+                                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                    {horseProfile.discipline}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-sm text-gray-900">
+                                {rec.message}
+                              </p>
                             </div>
-                            <p className="text-sm text-gray-900">{rec.message}</p>
+                            <svg
+                              className={`h-5 w-5 text-gray-400 transform transition-transform ${
+                                expandedRecommendations.has(index)
+                                  ? "rotate-180"
+                                  : ""
+                              }`}
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M19 9l-7 7-7-7"
+                              />
+                            </svg>
                           </div>
-                          <svg 
-                            className={`h-5 w-5 text-gray-400 transform transition-transform ${
-                              expandedRecommendations.has(index) ? 'rotate-180' : ''
-                            }`}
-                            fill="none" 
-                            viewBox="0 0 24 24" 
-                            stroke="currentColor"
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                          </svg>
                         </div>
+
+                        {expandedRecommendations.has(index) && (
+                          <div className="px-4 pb-4 border-t border-gray-100">
+                            {rec.context && (
+                              <div className="mt-3">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">
+                                  Why:
+                                </h4>
+                                <p className="text-sm text-gray-600">
+                                  {rec.context}
+                                </p>
+                              </div>
+                            )}
+                            {rec.risks && (
+                              <div className="mt-3">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">
+                                  Risks:
+                                </h4>
+                                <p className="text-sm text-red-600">
+                                  {rec.risks}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                      
-                      {expandedRecommendations.has(index) && (
-                        <div className="px-4 pb-4 border-t border-gray-100">
-                          {rec.context && (
-                            <div className="mt-3">
-                              <h4 className="text-sm font-medium text-gray-900 mb-1">Why:</h4>
-                              <p className="text-sm text-gray-600">{rec.context}</p>
-                            </div>
-                          )}
-                          {rec.risks && (
-                            <div className="mt-3">
-                              <h4 className="text-sm font-medium text-gray-900 mb-1">Risks:</h4>
-                              <p className="text-sm text-red-600">{rec.risks}</p>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
           {/* Education Snippets */}
-          {analysisData.education_snippets && analysisData.education_snippets.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Educational Information</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {analysisData.education_snippets.map((snippet, index) => (
-                    <div key={index} className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                      <h4 className="text-sm font-medium text-blue-900 mb-2">{snippet.nutrient}</h4>
-                      <p className="text-sm text-blue-800">{snippet.snippet}</p>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          {analysisData.education_snippets &&
+            analysisData.education_snippets.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Educational Information</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {analysisData.education_snippets.map((snippet, index) => (
+                      <div
+                        key={index}
+                        className="bg-blue-50 border border-blue-200 rounded-lg p-4"
+                      >
+                        <h4 className="text-sm font-medium text-blue-900 mb-2">
+                          {snippet.nutrient}
+                        </h4>
+                        <p className="text-sm text-blue-800">
+                          {snippet.snippet}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
           {/* Action Buttons */}
           <div className="flex justify-center space-x-4">
@@ -422,7 +522,7 @@ const Results: React.FC = () => {
         </div>
       )}
     </div>
-  )
-}
+  );
+};
 
-export default Results
+export default Results;

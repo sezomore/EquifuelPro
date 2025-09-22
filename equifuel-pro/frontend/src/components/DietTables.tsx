@@ -22,6 +22,17 @@ interface LibraryForage {
   de_mcal_per_kg: number;
 }
 
+interface ForageLot {
+  id: number;
+  name: string;
+  source: "Lab" | "Typical" | "Label";
+  dm_percent: number;
+  de_mcal_per_kg: number;
+  cp_percent: number;
+  ca_percent: number;
+  p_percent: number;
+}
+
 interface LibraryFeed {
   id: number;
   name: string;
@@ -44,7 +55,9 @@ const ForageTable: React.FC = () => {
     useStore();
 
   const [forages, setForages] = useState<LibraryForage[]>([]);
+  const [forageLots, setForageLots] = useState<ForageLot[]>([]);
   const [selectedForageId, setSelectedForageId] = useState("");
+  const [selectedLotId, setSelectedLotId] = useState("");
   const [amount, setAmount] = useState("");
 
   useEffect(() => {
@@ -59,7 +72,21 @@ const ForageTable: React.FC = () => {
         console.error("Error fetching forages:", error);
       }
     };
+    
+    const fetchForageLots = async () => {
+      try {
+        const response = await fetch(`${API_URL}/api/forage-lots`);
+        if (response.ok) {
+          const data = await response.json();
+          setForageLots(data || []);
+        }
+      } catch (error) {
+        console.error("Error fetching forage lots:", error);
+      }
+    };
+    
     fetchForages();
+    fetchForageLots();
   }, []);
 
   const calculateBWPercent = (amountKg: number): string => {
@@ -73,13 +100,18 @@ const ForageTable: React.FC = () => {
     const forage = forages.find((f) => f.id === parseInt(selectedForageId));
     if (!forage) return;
 
+    // Create analysis_json if a lot is selected
+    const analysis_json = selectedLotId ? { lot_id: parseInt(selectedLotId) } : {};
+
     addForage({
       forage_id: forage.id,
       amount_kg_per_day: parseFloat(amount),
       name: forage.name,
+      analysis_json,
     });
 
     setSelectedForageId("");
+    setSelectedLotId("");
     setAmount("");
   };
 
@@ -101,7 +133,7 @@ const ForageTable: React.FC = () => {
       </CardHeader>
       <CardContent>
         {/* Add new forage */}
-        <div className="mb-4 grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="mb-4 grid grid-cols-1 md:grid-cols-5 gap-4">
           <Select
             label="Forage"
             value={selectedForageId}
@@ -111,6 +143,18 @@ const ForageTable: React.FC = () => {
               ...forages.map((f) => ({
                 value: f.id.toString(),
                 label: f.name,
+              })),
+            ]}
+          />
+          <Select
+            label="Lot Analysis (Optional)"
+            value={selectedLotId}
+            onChange={(e) => setSelectedLotId(e.target.value)}
+            options={[
+              { value: "", label: "Use typical values" },
+              ...forageLots.map((lot) => ({
+                value: lot.id.toString(),
+                label: `${lot.name} (${lot.source})`,
               })),
             ]}
           />

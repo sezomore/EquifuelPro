@@ -6,6 +6,7 @@ import Dashboard from "./pages/Dashboard";
 import DietBuilder from "./pages/DietBuilder";
 import Results from "./pages/Results";
 import Library from "./pages/Library";
+import ForageLots from "./pages/ForageLots";
 import About from "./pages/About";
 import { ToastContainer } from "./components/ui/Toast";
 import { ToastProvider, useToastContext } from "./contexts/ToastContext";
@@ -31,6 +32,7 @@ function AppContent() {
             <Route path="/diet" element={<DietBuilder />} />
             <Route path="/results" element={<Results />} />
             <Route path="/library" element={<Library />} />
+            <Route path="/forage-lots" element={<ForageLots />} />
             <Route path="/about" element={<About />} />
           </Routes>
         </main>

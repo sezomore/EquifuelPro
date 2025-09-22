@@ -55,6 +55,9 @@ const Navbar: React.FC = () => {
             <Link to="/library" className={linkClass("/library")}>
               Library
             </Link>
+            <Link to="/forage-lots" className={linkClass("/forage-lots")}>
+              Forage Lots
+            </Link>
             <Link to="/about" className={linkClass("/about")}>
               About
             </Link>

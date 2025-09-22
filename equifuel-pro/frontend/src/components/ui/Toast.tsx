@@ -212,3 +212,4 @@ export const useToast = () => {
 };
 
 export default Toast;
+export { type ToastProps };

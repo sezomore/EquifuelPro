@@ -1,0 +1,125 @@
+Fix the Vite “Blocked request. This host is not allowed.” error on Replit by updating the Vite config to use the dynamic $PORT and to permit Replit’s dynamic domain. Make these exact changes and run the commands.
+
+1) OVERWRITE frontend/vite.config.js with the following (dev only):
+
+----8<---- (frontend/vite.config.js)
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+const port = Number(process.env.PORT) || 5173
+// Replit typically sets REPLIT_DOMAIN to the full preview host (e.g. a123...spock.replit.dev)
+const replitHost = process.env.REPLIT_DOMAIN
+
+// Build an allow list that includes the exact host if present.
+// For older Vite versions that don't support boolean `allowedHosts: true`,
+// we also include common suffixes as a fallback.
+const allowList = [
+  replitHost,           // exact dynamic host, e.g. a60766d8-...spock.replit.dev
+  'localhost',
+  '127.0.0.1',
+  '.replit.dev',
+  '.spock.replit.dev',
+  '.repl.co'
+].filter(Boolean)
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: true,
+    port,
+    strictPort: false,
+
+    // DEV-ONLY: try boolean if supported, else string array fallback
+    // Many Vite 5 builds accept `true` = allow any host.
+    // If your Vite doesn’t, it will ignore boolean and use the array below.
+    allowedHosts: true,
+    // Fallback allow-list (Vite will use this if boolean isn't supported)
+    // NOTE: Vite ignores unknown keys, so keeping both is safe.
+    allowedHostsFallback: allowList,
+
+    // Make HMR work via HTTPS proxy in Replit preview
+    hmr: {
+      protocol: 'wss',
+      host: replitHost || undefined,
+      clientPort: 443
+    },
+
+    // Proxy API to FastAPI backend on 8000 so only one public port is needed
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true
+      }
+    }
+  },
+
+  // Optional: help Vite generate absolute URLs that match the preview domain
+  // (safe if replitHost is undefined)
+  preview: {
+    host: true,
+    port,
+    allowedHosts: true
+  }
+})
+----8<----
+
+2) ENSURE there is only ONE Vite config file in frontend/. If both vite.config.js and vite.config.ts exist, DELETE one (keep the .js we just wrote).
+
+3) UPDATE frontend/package.json dev script so it doesn’t hardcode a port:
+----8<---- (frontend/package.json snippet)
+{
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port ${PORT:-4173}"
+  }
+}
+----8<----
+
+4) If present, ensure .replit_run.sh exports PORT and starts both services (frontend uses $PORT, backend on 8000):
+----8<---- (.replit_run.sh)
+#!/bin/bash
+set -euo pipefail
+export PORT="${PORT:-5173}"
+
+# Start backend
+cd backend
+uvicorn app.main:app --host 0.0.0.0 --port 8000 &
+BACK_PID=$!
+cd ..
+
+# Start frontend (uses $PORT)
+cd frontend
+npm install --silent
+npm run dev &
+FRONT_PID=$!
+cd ..
+
+trap "kill $BACK_PID $FRONT_PID 2>/dev/null || true" EXIT
+wait -n $BACK_PID $FRONT_PID || true
+----8<----
+
+5) RESTART cleanly so the new config loads. Run these commands in the Replit shell from repo root:
+----8<---- (shell)
+pkill -f vite || true
+pkill -f uvicorn || true
+cd frontend && rm -rf node_modules .vite && npm i && cd ..
+chmod +x .replit_run.sh 2>/dev/null || true
+bash .replit_run.sh
+----8<----
+
+6) Open the Replit preview (the default one). It should now load the Vite app on $PORT, with /api proxied to FastAPI on :8000.
+
+If you STILL see the “Blocked request” banner:
+- Confirm REPLIT_DOMAIN is set: run `echo $REPLIT_DOMAIN` in the shell.
+- As a nuclear dev-only option, replace the `server` block with:
+  ----8<----
+  server: {
+    host: true,
+    port,
+    strictPort: false,
+    allowedHosts: true,
+    hmr: { protocol: 'wss', host: process.env.REPLIT_DOMAIN || undefined, clientPort: 443 }
+  }
+  ----8<----
+and restart as in step 5.

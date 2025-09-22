@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useStore } from '../store/useStore'
 import Card, { CardHeader, CardTitle, CardContent } from './ui/Card'
 import Badge from './ui/Badge'
+import Tooltip from './ui/Tooltip'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
@@ -204,7 +205,9 @@ const LiveTotals: React.FC = () => {
           <div className="pt-4 border-t border-gray-200">
             <div className="flex justify-between items-center py-2">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-gray-700">Ca:P Ratio</span>
+                <Tooltip content="Calcium to Phosphorus ratio should be between 1.2:1 and 2.5:1. Imbalanced ratios can affect bone development and mineral absorption.">
+                  <span className="text-sm font-medium text-gray-700 cursor-help border-b border-dotted border-gray-400">Ca:P Ratio</span>
+                </Tooltip>
                 <Badge variant={caPRatio && caPRatio >= 1.2 && caPRatio <= 2.5 ? "success" : "high"}>
                   {caPRatio && caPRatio >= 1.2 && caPRatio <= 2.5 ? "✓" : "!"}
                 </Badge>
@@ -216,7 +219,9 @@ const LiveTotals: React.FC = () => {
 
             <div className="flex justify-between items-center py-2">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-gray-700">Starch Load</span>
+                <Tooltip content="Total starch intake should not exceed 0.2% of body weight to reduce risk of digestive disorders, laminitis, and colic. Consider splitting meals if approaching this limit.">
+                  <span className="text-sm font-medium text-gray-700 cursor-help border-b border-dotted border-gray-400">Starch Load</span>
+                </Tooltip>
                 <Badge variant={starchLoad !== null && starchLoad <= 0.2 ? "success" : "high"}>
                   {starchLoad !== null && starchLoad <= 0.2 ? "✓" : "!"}
                 </Badge>
@@ -230,8 +235,24 @@ const LiveTotals: React.FC = () => {
           {/* Helper text */}
           <div className="pt-4 border-t border-gray-200">
             <div className="text-xs text-gray-500 space-y-1">
-              <p>• Ca:P ratio should be 1.2-2.5:1</p>
-              <p>• Starch load should be ≤ 0.2% body weight</p>
+              <p>
+                • 
+                <Tooltip content="Maximum recommended concentrate feeding per meal to maintain digestive health and prevent grain overload.">
+                  <span className="cursor-help border-b border-dotted border-gray-400">Grain/meal limit: 0.5% BW</span>
+                </Tooltip>
+              </p>
+              <p>
+                • 
+                <Tooltip content="Working horses need 10-15g sodium daily. Salt provides essential electrolytes for muscle function and sweat replacement.">
+                  <span className="cursor-help border-b border-dotted border-gray-400">Salt requirement: 10-15g/day</span>
+                </Tooltip>
+              </p>
+              <p>
+                • 
+                <Tooltip content="Vitamin E requirement varies by work level: Light work 50-80 IU/kg BW, Heavy work 80-100 IU/kg BW. Critical antioxidant for muscle function.">
+                  <span className="cursor-help border-b border-dotted border-gray-400">Vitamin E: 50-100 IU/kg BW</span>
+                </Tooltip>
+              </p>
               <p>• Values update automatically as you build the diet</p>
             </div>
           </div>

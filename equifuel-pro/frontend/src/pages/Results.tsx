@@ -5,6 +5,7 @@ import Card, { CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import Button from '../components/ui/Button'
 import Badge from '../components/ui/Badge'
 import NutrientBar from '../components/NutrientBar'
+import { useToastContext } from '../contexts/ToastContext'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
@@ -30,6 +31,7 @@ interface AnalysisResponse {
 
 const Results: React.FC = () => {
   const { horseProfile, dietInput, isLoading, setIsLoading, error, setError } = useStore()
+  const { showError } = useToastContext()
   const [analysisData, setAnalysisData] = useState<AnalysisResponse | null>(null)
   const [expandedRecommendations, setExpandedRecommendations] = useState<Set<number>>(new Set())
 
@@ -70,11 +72,15 @@ const Results: React.FC = () => {
         setAnalysisData(data)
       } else {
         const errorData = await response.json()
-        setError(errorData.detail || 'Analysis failed')
+        const errorMsg = errorData.detail || 'Analysis failed'
+        setError(errorMsg)
+        showError(errorMsg, 'Analysis Error')
       }
     } catch (error) {
       console.error('Analysis error:', error)
-      setError('Unable to connect to analysis service')
+      const errorMsg = 'Unable to connect to analysis service'
+      setError(errorMsg)
+      showError(errorMsg, 'Connection Error')
     } finally {
       setIsLoading(false)
     }
@@ -152,7 +158,7 @@ const Results: React.FC = () => {
       const percentage = nutrient.required > 0 ? (nutrient.current / nutrient.required) * 100 : 0
       let status: 'adequate' | 'deficit' | 'excess' = 'adequate'
       
-      if (percentage < 80) status = 'deficit'
+      if (percentage < 90) status = 'deficit'
       else if (percentage > 120) status = 'excess'
       
       return { ...nutrient, percentage, status }
@@ -343,6 +349,11 @@ const Results: React.FC = () => {
                               <Badge variant={getPriorityVariant(rec.priority)}>
                                 {rec.priority}
                               </Badge>
+                              {horseProfile.discipline && (
+                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                  {horseProfile.discipline}
+                                </span>
+                              )}
                             </div>
                             <p className="text-sm text-gray-900">{rec.message}</p>
                           </div>

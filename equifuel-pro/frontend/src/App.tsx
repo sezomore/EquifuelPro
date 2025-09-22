@@ -1,3 +1,4 @@
+import React from 'react'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import './App.css'
 import Navbar from './components/Navbar'
@@ -6,8 +7,20 @@ import DietBuilder from './pages/DietBuilder'
 import Results from './pages/Results'
 import Library from './pages/Library'
 import About from './pages/About'
+import { ToastContainer } from './components/ui/Toast'
+import { ToastProvider, useToastContext } from './contexts/ToastContext'
 
 function App() {
+  return (
+    <ToastProvider>
+      <AppContent />
+    </ToastProvider>
+  )
+}
+
+function AppContent() {
+  const { toasts, removeToast } = useToastContext()
+
   return (
     <Router>
       <div className="min-h-screen bg-gray-50">
@@ -21,6 +34,7 @@ function App() {
             <Route path="/about" element={<About />} />
           </Routes>
         </main>
+        <ToastContainer toasts={toasts} onClose={removeToast} />
       </div>
     </Router>
   )

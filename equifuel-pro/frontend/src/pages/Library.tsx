@@ -3,6 +3,7 @@ import Card, { CardHeader, CardTitle, CardContent } from '../components/ui/Card'
 import Input from '../components/ui/Input'
 import Button from '../components/ui/Button'
 import Table, { TableHeader, TableBody, TableRow, TableHeaderCell, TableCell } from '../components/ui/Table'
+import { useToastContext } from '../contexts/ToastContext'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
@@ -21,6 +22,7 @@ interface LibraryItem {
 type LibraryType = 'forages' | 'feeds' | 'supplements'
 
 const Library: React.FC = () => {
+  const { showError, showSuccess } = useToastContext()
   const [activeTab, setActiveTab] = useState<LibraryType>('forages')
   const [items, setItems] = useState<LibraryItem[]>([])
   const [loading, setLoading] = useState(false)
@@ -81,13 +83,18 @@ const Library: React.FC = () => {
         setNewItem({})
         setShowAddForm(false)
         setError(null)
+        showSuccess(`${getTabLabel(activeTab).slice(0, -1)} added successfully`)
         fetchItems() // Refresh list
       } else {
         const errorData = await response.json()
-        setError(errorData.detail || 'Failed to add item')
+        const errorMsg = errorData.detail || 'Failed to add item'
+        setError(errorMsg)
+        showError(errorMsg, 'Add Item Failed')
       }
     } catch (error) {
-      setError('Unable to connect to server')
+      const errorMsg = 'Unable to connect to server'
+      setError(errorMsg)
+      showError(errorMsg, 'Connection Error')
     }
   }
 

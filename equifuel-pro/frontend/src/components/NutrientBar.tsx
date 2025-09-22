@@ -19,9 +19,14 @@ const NutrientBar: React.FC<NutrientBarProps> = ({
   percentage
 }) => {
   const getStatusColor = () => {
-    if (percentage >= 90 && percentage <= 120) return 'bg-green-500'
-    if (percentage >= 70 && percentage < 90) return 'bg-yellow-500'
-    if (percentage >= 50 && percentage < 70) return 'bg-orange-500'
+    // Traffic light colors: Red (severe deficit/excess) -> Orange (moderate) -> Yellow (minor) -> Green (adequate)
+    if (percentage >= 90 && percentage <= 120) return 'bg-green-500' // Adequate - Green
+    if (percentage >= 80 && percentage < 90) return 'bg-yellow-500'   // Minor deficit - Yellow  
+    if (percentage >= 70 && percentage < 80) return 'bg-yellow-600'   // Yellow-orange
+    if (percentage >= 50 && percentage < 70) return 'bg-orange-500'   // Moderate deficit - Orange
+    if (percentage < 50) return 'bg-red-500'                          // Severe deficit - Red
+    if (percentage > 120 && percentage <= 150) return 'bg-yellow-500' // Minor excess - Yellow
+    if (percentage > 150) return 'bg-red-500'                         // Severe excess - Red
     return 'bg-red-500'
   }
 

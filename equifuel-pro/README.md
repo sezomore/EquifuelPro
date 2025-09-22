@@ -13,10 +13,14 @@ Professional equine sports nutrition management platform.
 7. **Access**: Backend at `http://localhost:8000`, Frontend at `http://localhost:5000`
 8. **Health check**: `curl http://localhost:8000/healthz`
 9. **Test backend**: `cd backend && poetry run pytest`
-10. **Test frontend**: `cd frontend && npx playwright test`
+10. **Test frontend**: `cd frontend && npm run test:e2e`
 11. **Docker**: `cd docker && docker-compose up`
 12. **API docs**: Visit `http://localhost:8000/docs` for interactive API documentation
 13. **Build frontend**: `cd frontend && npm run build` for production build
+14. **E2E Testing**: 
+    - `cd frontend && npm run test:e2e` - Run headless tests
+    - `cd frontend && npm run test:e2e:ui` - Run with Playwright UI
+    - `cd frontend && npm run test:e2e:headed` - Run in headed mode
 
 ## Tech Stack
 

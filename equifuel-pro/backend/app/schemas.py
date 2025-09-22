@@ -1,5 +1,6 @@
 from typing import List, Optional, Literal, Dict, Any
 from pydantic import BaseModel, Field
+from .schemas_schedule import Schedule
 
 Workload = Literal["maintenance", "light", "moderate", "heavy", "very_heavy"]
 Discipline = Literal["jumping", "dressage", "eventing", "endurance", "racing", "general"]
@@ -40,6 +41,7 @@ class DietInput(BaseModel):
 class AnalyzeRequest(BaseModel):
     horse_profile: HorseProfile
     diet: DietInput
+    schedule: Optional[Schedule] = None
 
 class Requirements(BaseModel):
     de_mcal_per_day: float

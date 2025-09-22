@@ -1,0 +1,27 @@
+You are the Replit Agent. Implement feeding schedule and timing checks to warn if a hard workout/competition is scheduled within 4 hours of a grain meal.
+
+Backend:
+1) Create backend/app/schemas_schedule.py with:
+- MealSlot(BaseModel): time_24h:str (e.g., "06:30"), label:str ("AM","Lunch","PM").
+- Schedule(BaseModel): meals: list[MealSlot]; work_blocks: list[str] (times like "14:00"); timezone:str="UTC".
+- Update AnalyzeRequest (schemas.py) to add optional "schedule: Optional[Schedule]" field (import from schemas_schedule).
+2) In backend/app/engine.py:
+- Add function `check_timing(diet: DietInput, schedule: Optional[Schedule], bw_kg: float) -> list[str]` that:
+  * Assumes "feeds" entries are grain/concentrate unless type="forage".
+  * If schedule provided, for each work_blocks time, compute time delta to nearest meal that includes any feed with starch_percent>0 (or assume grain if starch unknown).
+  * If delta < 4h, record warning: "Work at HH:MM occurs Xh after grain; avoid grain <4h pre-work."
+3) In backend/app/main.py:
+- After analyze_intake(), call check_timing(...). Append any timing warnings as additional Recommendation items titled "Adjust meal timing before work".
+- Ensure /api/analyze response includes these recommendations.
+
+Frontend:
+4) Add Schedule UI:
+- Create frontend/src/components/ScheduleEditor.tsx with 3 default meals (06:30 AM, 12:30 PM, 18:30 PM) and a list input for "Work times" (HH:MM).
+- Persist schedule in store: extend useStore.ts to hold `schedule: { meals: MealSlot[]; work_blocks: string[]; timezone: string }` with setters.
+- In Results page, POST schedule as part of AnalyzeRequest; display any new "Adjust meal timing before work" recommendations with a clock icon.
+
+Testing:
+5) Add a minimal backend test to assert a warning when work at 14:00 and grain at 12:30.
+
+Deliverables:
+- New schemas_schedule.py, updated schemas.py, engine.py check_timing(), main.py wiring, ScheduleEditor.tsx, store updates, and a passing timing test.

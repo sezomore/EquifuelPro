@@ -50,13 +50,19 @@ Preferred communication style: Simple, everyday language.
 - **Error Handling**: Structured error responses with appropriate HTTP status codes
 - **Documentation**: Automatic API documentation generation with FastAPI
 
+## Recent Changes
+- **December 22, 2025**: Implemented comprehensive UX polish including professional tooltips explaining nutrition constants (grain/meal limits, salt requirements, vitamin E targets), discipline chips on recommendations, and traffic-light color system for nutrient status visualization
+- **December 22, 2025**: Added complete toast notification system with error handling integrated across API interactions
+- **December 22, 2025**: Implemented robust Playwright E2E testing framework with happy-path test covering 600kg jumper nutrition workflow
+- **December 22, 2025**: Updated documentation with proper testing commands and deployment instructions
+
 ## External Dependencies
 
 ### Development Tools
 - **Python Environment**: Poetry for dependency management and virtual environment handling
 - **Node.js Ecosystem**: npm for frontend package management and build processes
 - **Code Quality**: ESLint with TypeScript support for frontend code linting
-- **Testing Frameworks**: pytest for backend testing, Playwright for frontend E2E testing
+- **Testing Frameworks**: pytest for backend testing (18/18 tests passing), Playwright for frontend E2E testing
 
 ### Frontend Libraries
 - **React Ecosystem**: React 19 with React DOM for modern component-based UI

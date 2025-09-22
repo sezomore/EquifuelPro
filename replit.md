@@ -1,0 +1,78 @@
+# EquiFuel Pro - Professional Equine Sports Nutrition Management Platform
+
+## Overview
+
+EquiFuel Pro is a comprehensive web application designed for managing equine sports nutrition. The platform enables trainers, veterinarians, and horse owners to create, manage, and monitor nutrition plans for sport horses. The system supports feed database management, nutritional requirement calculations, feeding schedule generation, and performance analysis to optimize horse health and athletic performance.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 19 with TypeScript for type safety and modern development practices
+- **Build Tool**: Vite for fast development and optimized production builds
+- **Styling**: TailwindCSS for utility-first responsive design
+- **Component Structure**: Modular React components with proper separation of concerns
+- **Testing**: Playwright for end-to-end testing to ensure user workflows function correctly
+- **Development Server**: Configured to run on port 5000 with host binding for container compatibility
+
+### Backend Architecture
+- **Framework**: FastAPI for high-performance async API with automatic OpenAPI documentation
+- **Database ORM**: SQLAlchemy for database operations with planned Alembic migrations
+- **Data Validation**: Pydantic models for request/response validation and serialization
+- **Database**: Currently SQLite for development, designed to scale to PostgreSQL for production
+- **API Documentation**: Automatic interactive documentation at `/docs` endpoint
+- **CORS**: Configured for cross-origin requests to support frontend-backend communication
+- **Testing**: pytest for comprehensive unit and integration testing
+
+### Project Structure
+- **Monorepo Design**: Separate frontend and backend directories for clear separation of concerns
+- **Containerization**: Docker configuration for consistent development and deployment environments
+- **Development Workflow**: Poetry for Python dependency management, npm for JavaScript dependencies
+
+### Core Data Models (Planned)
+- **Horse Management**: Horse profiles with breed, age, activity level, and health information
+- **Feed Database**: Comprehensive feed catalog with nutritional values and composition data
+- **Nutrition Plans**: Custom feeding plans based on individual horse requirements
+- **Feeding Schedules**: Daily and weekly feeding schedules with portion control
+- **User Management**: Role-based access for trainers, veterinarians, and owners
+
+### Authentication & Authorization (Planned)
+- **JWT Tokens**: Secure token-based authentication for API access
+- **Role-Based Access**: Different permission levels for trainers, veterinarians, and horse owners
+- **User Profiles**: Comprehensive user management with profile customization
+
+### API Design Principles
+- **RESTful Architecture**: Standard HTTP methods and status codes for predictable API behavior
+- **Health Monitoring**: Health check endpoints for system monitoring and deployment verification
+- **Error Handling**: Structured error responses with appropriate HTTP status codes
+- **Documentation**: Automatic API documentation generation with FastAPI
+
+## External Dependencies
+
+### Development Tools
+- **Python Environment**: Poetry for dependency management and virtual environment handling
+- **Node.js Ecosystem**: npm for frontend package management and build processes
+- **Code Quality**: ESLint with TypeScript support for frontend code linting
+- **Testing Frameworks**: pytest for backend testing, Playwright for frontend E2E testing
+
+### Frontend Libraries
+- **React Ecosystem**: React 19 with React DOM for modern component-based UI
+- **Development Tools**: Vite dev server with hot module replacement
+- **CSS Framework**: TailwindCSS with PostCSS for utility-first styling
+- **TypeScript**: Full TypeScript support with strict configuration
+
+### Backend Libraries
+- **Web Framework**: FastAPI with Uvicorn ASGI server for high-performance API
+- **Database**: SQLAlchemy ORM with SQLite for development (PostgreSQL planned for production)
+- **Data Validation**: Pydantic for request/response model validation
+- **Migration Tool**: Alembic for database schema management (to be implemented)
+- **CORS Support**: FastAPI CORS middleware for cross-origin request handling
+
+### Deployment & Infrastructure
+- **Containerization**: Docker and Docker Compose for consistent deployment environments
+- **Cloud Platform**: Replit-compatible configuration for easy cloud deployment
+- **Production Server**: Uvicorn with proper host binding for container deployment
+- **Static Assets**: Vite build optimization for production frontend deployment

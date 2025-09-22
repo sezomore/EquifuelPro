@@ -86,3 +86,17 @@ class AnalyzeResponse(BaseModel):
     gaps_excesses: List[GapExcess]
     recommendations: List[Recommendation]
     education_snippets: List[str] = []
+
+class WhatIfTweaks(BaseModel):
+    oil_ml: Optional[float] = None
+    alfalfa_kg: Optional[float] = None
+
+class WhatIfRequest(BaseModel):
+    horse_profile: HorseProfile
+    diet: DietInput
+    tweaks: WhatIfTweaks
+
+class WhatIfResponse(BaseModel):
+    intake: Intake
+    requirements: Requirements
+    gaps_excesses: List[GapExcess]

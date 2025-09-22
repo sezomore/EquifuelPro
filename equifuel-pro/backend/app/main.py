@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from .db import get_db
-from .schemas import AnalyzeRequest, AnalyzeResponse, HorseProfile, DietInput, Recommendation
+from .schemas import AnalyzeRequest, AnalyzeResponse, WhatIfRequest, WhatIfResponse, HorseProfile, DietInput, Recommendation, SupplementItem, ForageItem
 from .engine import estimate_requirements, analyze_intake, compare, recommend, check_timing
 
 app = FastAPI(title="EquiFuel Pro API", version="0.1.0")
@@ -47,4 +47,48 @@ def analyze_nutrition(request: AnalyzeRequest, db: Session = Depends(get_db)):
         requirements=reqs, intake=intake,
         gaps_excesses=gaps, recommendations=recs,
         education_snippets=education
+    )
+
+@app.post("/api/whatif", response_model=WhatIfResponse)
+def whatif_analysis(request: WhatIfRequest, db: Session = Depends(get_db)):
+    from copy import deepcopy
+    
+    horse: HorseProfile = request.horse_profile
+    diet: DietInput = deepcopy(request.diet)  # Clone the diet
+    tweaks = request.tweaks
+    
+    # Add temporary oil supplement if specified
+    if tweaks.oil_ml is not None and tweaks.oil_ml > 0:
+        oil_supplement = SupplementItem(
+            name="Oil (temp)",
+            form="liquid",
+            amount_per_day=tweaks.oil_ml,
+            actives_json={"oil_ml": tweaks.oil_ml}
+        )
+        diet.supplements.append(oil_supplement)
+    
+    # Add temporary alfalfa forage if specified
+    if tweaks.alfalfa_kg is not None and tweaks.alfalfa_kg > 0:
+        alfalfa_forage = ForageItem(
+            name="Alfalfa (temp)",
+            type="legume",
+            dm_percent=90.0,
+            amount_kg_asfed_per_day=tweaks.alfalfa_kg,
+            de_mcal_per_kg=2.24,
+            crude_protein_percent=18.0,
+            calcium_percent=1.3,
+            phosphorus_percent=0.22,
+            starch_percent=0.0
+        )
+        diet.forages.append(alfalfa_forage)
+    
+    # Analyze the modified diet
+    reqs = estimate_requirements(horse)
+    intake = analyze_intake(diet, horse.weight_kg)
+    gaps = compare(intake, reqs)
+    
+    return WhatIfResponse(
+        intake=intake,
+        requirements=reqs,
+        gaps_excesses=gaps
     )

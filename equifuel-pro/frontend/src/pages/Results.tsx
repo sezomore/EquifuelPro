@@ -10,6 +10,7 @@ import Button from "../components/ui/Button";
 import Badge from "../components/ui/Badge";
 import NutrientBar from "../components/NutrientBar";
 import SaltCard from "../components/SaltCard";
+import WhatIfPanel from "../components/WhatIfPanel";
 import { useToastContext } from "../contexts/ToastContext";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -573,6 +574,19 @@ const Results: React.FC = () => {
                 </CardContent>
               </Card>
             )}
+
+          {/* What-If Panel */}
+          <WhatIfPanel 
+            currentIntake={{
+              de_mcal_per_day: analysisData.intake.de_mcal || 0,
+              cp_g_per_day: analysisData.intake.crude_protein_g || 0,
+              lysine_g_per_day: analysisData.intake.lysine_g || 0,
+              na_g_per_day: analysisData.intake.sodium_g || 0,
+              cl_g_per_day: analysisData.intake.chloride_g || 0,
+              vit_e_iu_per_day: analysisData.intake.vitamin_e_iu || 0,
+            }}
+            currentWarnings={analysisData.intake.starch_warnings || []}
+          />
 
           {/* Action Buttons */}
           <div className="flex justify-center space-x-4">

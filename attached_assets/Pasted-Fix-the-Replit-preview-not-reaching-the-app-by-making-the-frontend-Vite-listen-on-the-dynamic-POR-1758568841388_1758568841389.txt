@@ -1,0 +1,119 @@
+Fix the Replit preview not reaching the app by making the frontend (Vite) listen on the dynamic $PORT and proxy /api to the FastAPI backend on 8000. Make these exact edits:
+
+1) OVERWRITE frontend/vite.config.js with:
+----8<---- (frontend/vite.config.js)
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+const port = Number(process.env.PORT) || 5173
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: true,
+    port,
+    strictPort: false,
+    // Allow Replit dynamic hosts
+    allowedHosts: [
+      '.replit.dev',
+      '.spock.replit.dev',
+      '.repl.co',
+      'localhost',
+      '127.0.0.1'
+    ],
+    hmr: {
+      protocol: 'wss',
+      host: process.env.REPLIT_DOMAIN || undefined,
+      clientPort: 443
+    },
+    // Proxy the backend so the preview only needs the frontend port
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true
+      }
+    }
+  }
+})
+----8<----
+
+2) UPDATE frontend/package.json to ensure Vite uses $PORT:
+- Set dev script to pass host and no hardcoded port:
+----8<---- (frontend/package.json snippet)
+{
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port ${PORT:-4173}"
+  }
+}
+----8<----
+
+3) OVERWRITE .replit_run.sh at repo root so backend runs on 8000 and frontend uses $PORT:
+----8<---- (.replit_run.sh)
+#!/bin/bash
+set -euo pipefail
+
+# Colors
+GREEN="$(printf '\033[32m')"; YELLOW="$(printf '\033[33m')"; RESET="$(printf '\033[0m')"
+
+# Ensure PORT is set for frontend (Replit sets it; fallback 5173)
+export PORT="${PORT:-5173}"
+
+echo "${YELLOW}Starting FastAPI backend on :8000...${RESET}"
+cd backend
+uvicorn app.main:app --host 0.0.0.0 --port 8000 &
+BACK_PID=$!
+cd ..
+
+# Small warm-up
+sleep 2
+
+echo "${YELLOW}Starting Vite frontend on :$PORT...${RESET}"
+cd frontend
+npm install --silent
+npm run dev &
+FRONT_PID=$!
+cd ..
+
+echo "${GREEN}Backend pid=$BACK_PID on :8000; Frontend pid=$FRONT_PID on :$PORT${RESET}"
+echo "${GREEN}Open the Replit preview (it targets the frontend on \$PORT). Backend is proxied at /api.${RESET}"
+
+trap "kill $BACK_PID $FRONT_PID 2>/dev/null || true" EXIT
+wait -n $BACK_PID $FRONT_PID || true
+----8<----
+
+4) OVERWRITE .replit to run the script:
+----8<---- (.replit)
+run = "bash .replit_run.sh"
+language = "bash"
+----8<----
+
+5) OPTIONAL: If replit.nix is missing required deps, ensure it includes Python 3.11, pip, Node LTS, npm, bash:
+----8<---- (replit.nix)
+{ pkgs }: {
+  deps = [
+    pkgs.python311
+    pkgs.python311Packages.pip
+    pkgs.nodejs-18_x
+    pkgs.nodePackages.npm
+    pkgs.bash
+  ];
+}
+----8<----
+
+6) EXECUTE these commands once in the Replit shell to ensure permissions and a clean start:
+----8<---- (shell)
+chmod +x .replit_run.sh
+pkill -f uvicorn || true
+pkill -f vite || true
+cd frontend && rm -rf node_modules .vite && npm i && cd ..
+bash .replit_run.sh
+----8<----
+
+Expected outcome:
+- Replit preview (the one it opens by default) will now hit the Vite dev server listening on $PORT.
+- Calls to /api/* are proxied to FastAPI at http://127.0.0.1:8000, so both backend and frontend work through a single public port.
+- The old “couldn’t reach this app” error disappears because something is now listening on $PORT.
+
+If anything fails, show the last 50 lines of the shell output so we can adjust.

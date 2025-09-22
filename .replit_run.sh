@@ -1,30 +1,30 @@
 #!/bin/bash
 set -euo pipefail
 
-# Colors for logs
+# Colors
 GREEN="$(printf '\033[32m')"; YELLOW="$(printf '\033[33m')"; RESET="$(printf '\033[0m')"
 
-echo "${YELLOW}Starting backend (FastAPI) on :8000...${RESET}"
+# Ensure PORT is set for frontend (Replit sets it; fallback 5173)
+export PORT="${PORT:-5173}"
+
+echo "${YELLOW}Starting FastAPI backend on :8000...${RESET}"
 cd equifuel-pro/backend
-# Prefer uvicorn installed in this environment
 poetry run uvicorn app.main:app --host 0.0.0.0 --port 8000 &
 BACK_PID=$!
 cd ../..
 
-# Optional: wait a few seconds for backend to warm up
+# Small warm-up
 sleep 2
-echo "${GREEN}Backend started (pid $BACK_PID). Try GET /api/healthz once frontend is up.${RESET}"
 
-echo "${YELLOW}Starting frontend (Vite) on :5173...${RESET}"
+echo "${YELLOW}Starting Vite frontend on :$PORT...${RESET}"
 cd equifuel-pro/frontend
-# Pass host flag explicitly; vite.config.js already allows dynamic hosts
-npm run dev -- --host 0.0.0.0 --port 5173 &
+npm install --silent
+npm run dev &
 FRONT_PID=$!
 cd ../..
 
-echo "${GREEN}Frontend started (pid $FRONT_PID).${RESET}"
-echo "${GREEN}Open the Replit webview URL for the frontend. Backend is at /api/healthz on port 8000.${RESET}"
+echo "${GREEN}Backend pid=$BACK_PID on :8000; Frontend pid=$FRONT_PID on :$PORT${RESET}"
+echo "${GREEN}Open the Replit preview (it targets the frontend on \$PORT). Backend is proxied at /api.${RESET}"
 
-# Keep both processes alive; kill both on exit
 trap "kill $BACK_PID $FRONT_PID 2>/dev/null || true" EXIT
 wait -n $BACK_PID $FRONT_PID || true

@@ -73,7 +73,7 @@ def whatif_analysis(request: WhatIfRequest, db: Session = Depends(get_db)):
             phosphorus_percent=0.0,
             starch_percent=0.0
         )
-        diet.feeds.append(oil_feed)
+        diet.forages.append(oil_feed)
     
     # Add temporary alfalfa forage if specified
     if tweaks.alfalfa_kg is not None and tweaks.alfalfa_kg > 0:

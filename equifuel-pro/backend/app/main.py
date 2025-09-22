@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from .db import get_db
 from .schemas import AnalyzeRequest, AnalyzeResponse, WhatIfRequest, WhatIfResponse, HorseProfile, DietInput, Recommendation, SupplementItem, ForageItem
 from .engine import estimate_requirements, analyze_intake, compare, recommend, check_timing
+from .safety import ul_warnings
 
 app = FastAPI(title="EquiFuel Pro API", version="0.1.0")
 
@@ -37,6 +38,20 @@ def analyze_nutrition(request: AnalyzeRequest, db: Session = Depends(get_db)):
             how_to_apply="Schedule grain meals >4 hours before intense work, or split into smaller portions.",
             risk_notes="Grain feeding <4h pre-exercise increases digestive upset and colic risk."
         ))
+    
+    # Check for Upper Limit violations and add safety recommendations
+    ul_violations = ul_warnings(intake, horse)
+    for violation in ul_violations:
+        safety_rec = Recommendation(
+            title="⚠️ Over safe upper limit",
+            impact_estimate={},
+            why=violation,
+            how_to_apply="Review and reduce overlapping vitamin/mineral products. Consult veterinarian.",
+            risk_notes="Reduce overlapping vit/min products",
+            discipline_tag=None,
+            citations="NRC toxicity guidelines; veterinary toxicology"
+        )
+        recs.insert(0, safety_rec)  # Insert at beginning for visibility
 
     education = [
         "Forage first; add fat for safe extra calories.",

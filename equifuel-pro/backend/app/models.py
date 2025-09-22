@@ -7,6 +7,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    Enum,
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -35,6 +36,34 @@ class Horse(Base):
 
     # Relationships
     diets = relationship("Diet", back_populates="horse")
+
+
+class ForageLot(Base):
+    """Forage lot analysis data for precision nutrition"""
+    
+    __tablename__ = "forage_lots"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False, index=True)
+    source = Column(Enum("Lab", "Typical", "Label", name="source_type"), nullable=False, default="Typical")
+    
+    # Nutritional composition (all percentages on dry matter basis)
+    dm_percent = Column(Float, nullable=False)  # Dry matter percentage
+    de_mcal_per_kg = Column(Float, nullable=False)  # Digestible energy
+    cp_percent = Column(Float, nullable=False)  # Crude protein
+    nsc_percent = Column(Float)  # Non-structural carbohydrates (optional)
+    ca_percent = Column(Float, nullable=False)  # Calcium
+    p_percent = Column(Float, nullable=False)  # Phosphorus
+    k_percent = Column(Float)  # Potassium
+    na_percent = Column(Float)  # Sodium
+    cl_percent = Column(Float)  # Chloride
+    
+    # Additional information
+    notes = Column(Text)  # Lab notes, sampling info, etc.
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
 
 class RequirementProfile(Base):

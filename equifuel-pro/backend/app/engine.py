@@ -47,23 +47,68 @@ def estimate_requirements(horse: HorseProfile) -> Requirements:
         vit_e_iu_per_day=vit_e
     )
 
-def analyze_intake(diet: DietInput, horse_weight_kg: float) -> Intake:
+def analyze_intake(diet: DietInput, horse_weight_kg: float, db: "Session" = None) -> Intake:
     de = cp = lys = ca = p = na = k = cl = vit_e = se = vit_a = 0.0
     starch_warnings: List[str] = []
 
     for comp in [*diet.forages, *diet.feeds]:
-        dm_pct = comp.dm_percent if comp.dm_percent else 90.0
+        # Check if component uses specific lot analysis
+        lot_values = None
+        if hasattr(comp, 'analysis_json') and comp.analysis_json and db:
+            lot_id = comp.analysis_json.get("lot_id")
+            if lot_id:
+                from .models import ForageLot
+                lot = db.query(ForageLot).filter(ForageLot.id == lot_id).first()
+                if lot:
+                    lot_values = {
+                        'dm_percent': lot.dm_percent,
+                        'de_mcal_per_kg': lot.de_mcal_per_kg,
+                        'crude_protein_percent': lot.cp_percent,
+                        'calcium_percent': lot.ca_percent,
+                        'phosphorus_percent': lot.p_percent,
+                        'potassium_percent': lot.k_percent,
+                        'sodium_percent': lot.na_percent,
+                        'chloride_percent': lot.cl_percent
+                    }
+        
+        # Use lot values if available, otherwise use component defaults
+        if lot_values:
+            dm_pct = lot_values['dm_percent']
+            de_mcal_per_kg = lot_values['de_mcal_per_kg']
+            cp_pct = lot_values['crude_protein_percent']
+            ca_pct = lot_values['calcium_percent']
+            p_pct = lot_values['phosphorus_percent']
+            k_pct = lot_values.get('potassium_percent')
+            na_pct = lot_values.get('sodium_percent')
+            cl_pct = lot_values.get('chloride_percent')
+        else:
+            dm_pct = comp.dm_percent if comp.dm_percent else 90.0
+            de_mcal_per_kg = comp.de_mcal_per_kg
+            cp_pct = comp.crude_protein_percent
+            ca_pct = comp.calcium_percent
+            p_pct = comp.phosphorus_percent
+            k_pct = getattr(comp, 'potassium_percent', None)
+            na_pct = getattr(comp, 'sodium_percent', None)
+            cl_pct = getattr(comp, 'chloride_percent', None)
+        
         dm_kg = comp.amount_kg_asfed_per_day * (dm_pct / 100.0)
-        if comp.de_mcal_per_kg:
-            de += dm_kg * comp.de_mcal_per_kg
-        if comp.crude_protein_percent:
-            cp_comp_g = dm_kg * (comp.crude_protein_percent / 100.0) * 1000.0
+        
+        if de_mcal_per_kg:
+            de += dm_kg * de_mcal_per_kg
+        if cp_pct:
+            cp_comp_g = dm_kg * (cp_pct / 100.0) * 1000.0
             cp += cp_comp_g
             lys += cp_comp_g * LysineFracOfCP
-        if comp.calcium_percent:
-            ca += dm_kg * (comp.calcium_percent / 100.0) * 1000.0
-        if comp.phosphorus_percent:
-            p  += dm_kg * (comp.phosphorus_percent / 100.0) * 1000.0
+        if ca_pct:
+            ca += dm_kg * (ca_pct / 100.0) * 1000.0
+        if p_pct:
+            p += dm_kg * (p_pct / 100.0) * 1000.0
+        if k_pct:
+            k += dm_kg * (k_pct / 100.0) * 1000.0
+        if na_pct:
+            na += dm_kg * (na_pct / 100.0) * 1000.0
+        if cl_pct:
+            cl += dm_kg * (cl_pct / 100.0) * 1000.0
 
         if comp.starch_percent:
             starch_g = comp.amount_kg_asfed_per_day * (comp.starch_percent / 100.0) * 1000.0

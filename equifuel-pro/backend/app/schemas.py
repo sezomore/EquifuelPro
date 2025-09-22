@@ -23,6 +23,7 @@ class ForageItem(BaseModel):
     calcium_percent: Optional[float] = None
     phosphorus_percent: Optional[float] = None
     starch_percent: Optional[float] = None
+    analysis_json: Optional[Dict[str, Any]] = Field(default_factory=dict)
 
 class FeedItem(ForageItem):
     pass
@@ -102,3 +103,29 @@ class WhatIfResponse(BaseModel):
     intake: Intake
     requirements: Requirements
     gaps_excesses: List[GapExcess]
+
+# Forage Lot schemas
+class ForageLotBase(BaseModel):
+    name: str
+    source: Literal["Lab", "Typical", "Label"] = "Typical"
+    dm_percent: float
+    de_mcal_per_kg: float
+    cp_percent: float
+    nsc_percent: Optional[float] = None
+    ca_percent: float
+    p_percent: float
+    k_percent: Optional[float] = None
+    na_percent: Optional[float] = None
+    cl_percent: Optional[float] = None
+    notes: Optional[str] = None
+
+class ForageLotCreate(ForageLotBase):
+    pass
+
+class ForageLotResponse(ForageLotBase):
+    id: int
+    created_at: str
+    updated_at: Optional[str] = None
+
+    class Config:
+        from_attributes = True

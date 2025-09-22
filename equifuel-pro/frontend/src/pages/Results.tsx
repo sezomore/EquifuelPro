@@ -22,10 +22,11 @@ interface AnalysisResponse {
     percent_of_requirement: number;
   }>;
   recommendations: Array<{
-    priority: string;
-    message: string;
-    context?: string;
-    risks?: string;
+    title: string;
+    why: string;
+    how_to_apply: string;
+    risk_notes?: string;
+    discipline_tag?: string;
   }>;
   education_snippets: Array<{
     nutrient: string;
@@ -34,7 +35,7 @@ interface AnalysisResponse {
 }
 
 const Results: React.FC = () => {
-  const { horseProfile, dietInput, isLoading, setIsLoading, error, setError } =
+  const { horseProfile, dietInput, schedule, isLoading, setIsLoading, error, setError } =
     useStore();
   const { showError } = useToastContext();
   const [analysisData, setAnalysisData] = useState<AnalysisResponse | null>(
@@ -73,7 +74,8 @@ const Results: React.FC = () => {
         },
         body: JSON.stringify({
           horse_profile: horseProfile,
-          diet_input: dietInput,
+          diet: dietInput,
+          schedule: schedule.meals.length > 0 ? schedule : undefined,
         }),
       });
 
@@ -106,18 +108,51 @@ const Results: React.FC = () => {
     setExpandedRecommendations(newExpanded);
   };
 
-  const getPriorityVariant = (priority: string) => {
-    switch (priority.toLowerCase()) {
-      case "critical":
-        return "critical";
-      case "high":
-        return "high";
-      case "medium":
-        return "medium";
-      case "low":
-        return "low";
-      default:
-        return "info";
+  const getRecommendationIcon = (title: string) => {
+    const lowerTitle = title.toLowerCase();
+    
+    if (lowerTitle.includes("timing") || lowerTitle.includes("meal") || lowerTitle.includes("work")) {
+      // Clock icon for timing recommendations
+      return (
+        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      );
+    } else if (lowerTitle.includes("energy") || lowerTitle.includes("starch")) {
+      // Energy icon
+      return (
+        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+      );
+    } else if (lowerTitle.includes("salt") || lowerTitle.includes("electrolyte")) {
+      // Water/salt icon
+      return (
+        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+        </svg>
+      );
+    } else {
+      // Default nutrition icon
+      return (
+        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      );
+    }
+  };
+
+  const getRecommendationVariant = (title: string) => {
+    const lowerTitle = title.toLowerCase();
+    
+    if (lowerTitle.includes("timing") || (lowerTitle.includes("grain") && lowerTitle.includes("work"))) {
+      return "high";
+    } else if (lowerTitle.includes("starch") || lowerTitle.includes("reduce")) {
+      return "critical";
+    } else if (lowerTitle.includes("increase") || lowerTitle.includes("add")) {
+      return "info";
+    } else {
+      return "success";
     }
   };
 
@@ -297,7 +332,7 @@ const Results: React.FC = () => {
                   <p className="mt-1 text-sm text-red-700">{error}</p>
                   <div className="mt-3">
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       onClick={performAnalysis}
                     >
@@ -410,7 +445,7 @@ const Results: React.FC = () => {
                     {analysisData.recommendations.map((rec, index) => (
                       <div
                         key={index}
-                        className="border border-gray-200 rounded-lg"
+                        className="border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
                       >
                         <div
                           className="p-4 cursor-pointer hover:bg-gray-50"
@@ -418,20 +453,24 @@ const Results: React.FC = () => {
                         >
                           <div className="flex justify-between items-start">
                             <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-2">
-                                <Badge
-                                  variant={getPriorityVariant(rec.priority)}
-                                >
-                                  {rec.priority}
+                              <div className="flex items-center gap-3 mb-2">
+                                <div className="flex items-center text-gray-600">
+                                  {getRecommendationIcon(rec.title)}
+                                </div>
+                                <Badge variant={getRecommendationVariant(rec.title) as "critical" | "high" | "medium" | "low" | "success" | "info"}>
+                                  {rec.title.includes("timing") ? "Timing Alert" : "Nutrition"}
                                 </Badge>
-                                {horseProfile.discipline && (
+                                {rec.discipline_tag && (
                                   <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                    {horseProfile.discipline}
+                                    {rec.discipline_tag}
                                   </span>
                                 )}
                               </div>
-                              <p className="text-sm text-gray-900">
-                                {rec.message}
+                              <h4 className="font-medium text-gray-900 mb-1">
+                                {rec.title}
+                              </h4>
+                              <p className="text-sm text-gray-600">
+                                {rec.why}
                               </p>
                             </div>
                             <svg
@@ -456,23 +495,21 @@ const Results: React.FC = () => {
 
                         {expandedRecommendations.has(index) && (
                           <div className="px-4 pb-4 border-t border-gray-100">
-                            {rec.context && (
+                            <div className="mt-3">
+                              <h4 className="text-sm font-medium text-gray-900 mb-1">
+                                How to Apply:
+                              </h4>
+                              <p className="text-sm text-gray-600">
+                                {rec.how_to_apply}
+                              </p>
+                            </div>
+                            {rec.risk_notes && (
                               <div className="mt-3">
                                 <h4 className="text-sm font-medium text-gray-900 mb-1">
-                                  Why:
+                                  Risk Notes:
                                 </h4>
-                                <p className="text-sm text-gray-600">
-                                  {rec.context}
-                                </p>
-                              </div>
-                            )}
-                            {rec.risks && (
-                              <div className="mt-3">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">
-                                  Risks:
-                                </h4>
-                                <p className="text-sm text-red-600">
-                                  {rec.risks}
+                                <p className="text-sm text-amber-700 bg-amber-50 p-2 rounded">
+                                  {rec.risk_notes}
                                 </p>
                               </div>
                             )}
@@ -515,7 +552,7 @@ const Results: React.FC = () => {
           {/* Action Buttons */}
           <div className="flex justify-center space-x-4">
             <Link to="/diet">
-              <Button variant="outline">Modify Diet</Button>
+              <Button variant="secondary">Modify Diet</Button>
             </Link>
             <Button onClick={performAnalysis}>Re-analyze</Button>
           </div>

@@ -7,6 +7,7 @@ import {
   SupplementTable,
 } from "../components/DietTables";
 import LiveTotals from "../components/LiveTotals";
+import ScheduleEditor from "../components/ScheduleEditor";
 import Button from "../components/ui/Button";
 import Card, { CardContent, Badge } from "../components/ui/Card";
 import { useStore } from "../store/useStore";
@@ -141,6 +142,18 @@ const DietBuilder: React.FC = () => {
               )}
             </div>
             <SupplementTable />
+          </div>
+
+          {/* Schedule Section */}
+          <div>
+            <div className="flex items-center mb-4">
+              <div className="w-8 h-8 bg-brand-teal text-white rounded-full flex items-center justify-center font-bold text-sm mr-3">
+                5
+              </div>
+              <h2 className="text-2xl font-semibold text-slate-900">Feeding & Exercise Schedule</h2>
+              <Badge variant="info" className="ml-3">Optional</Badge>
+            </div>
+            <ScheduleEditor />
           </div>
 
           {/* Status Messages */}

@@ -43,6 +43,18 @@ export interface DietInput {
   supplements: SupplementItem[];
 }
 
+// Types for Schedule
+export interface MealSlot {
+  time_24h: string;
+  label: string;
+}
+
+export interface Schedule {
+  meals: MealSlot[];
+  work_blocks: string[];
+  timezone: string;
+}
+
 // Store interface
 interface Store {
   // Horse Profile state
@@ -67,6 +79,11 @@ interface Store {
   removeSupplement: (index: number) => void;
   resetDietInput: () => void;
 
+  // Schedule state
+  schedule: Schedule;
+  setSchedule: (schedule: Schedule) => void;
+  resetSchedule: () => void;
+
   // UI state
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
@@ -88,6 +105,16 @@ const defaultDietInput: DietInput = {
   forages: [],
   feeds: [],
   supplements: [],
+};
+
+const defaultSchedule: Schedule = {
+  meals: [
+    { time_24h: "06:30", label: "AM" },
+    { time_24h: "12:30", label: "Lunch" },
+    { time_24h: "18:30", label: "PM" },
+  ],
+  work_blocks: [],
+  timezone: "UTC",
 };
 
 // Create the store
@@ -183,6 +210,11 @@ export const useStore = create<Store>((set) => ({
     })),
 
   resetDietInput: () => set({ dietInput: defaultDietInput }),
+
+  // Schedule state
+  schedule: defaultSchedule,
+  setSchedule: (schedule) => set({ schedule }),
+  resetSchedule: () => set({ schedule: defaultSchedule }),
 
   // UI state
   isLoading: false,

@@ -1,0 +1,91 @@
+You are configuring this Replit project to run a FastAPI backend and a Vite React frontend together, and to allow Replit’s dynamic preview domains. Make the following exact changes and create the listed files.
+
+1) frontend/vite.config.js — UPDATE (or create if missing)
+- Ensure host is open and dynamic hosts are allowed.
+
+----8<---- (vite.config.js)
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: true,                 // allow external connections
+    allowedHosts: ['*'],        // allow Replit *.replit.dev dynamic domains
+    port: 5173,
+    strictPort: false
+  }
+})
+----8<----
+
+2) .replit — CREATE/OVERWRITE (repo root)
+- Make Run start both backend and frontend via a script.
+
+----8<---- (.replit)
+run = "bash .replit_run.sh"
+language = "bash"
+----8<----
+
+3) .replit_run.sh — CREATE (repo root)
+- Start FastAPI on :8000 and Vite on :5173. Keep both processes running.
+- Include a tiny health echo when backend is ready.
+
+----8<---- (.replit_run.sh)
+#!/bin/bash
+set -euo pipefail
+
+# Colors for logs
+GREEN="$(printf '\033[32m')"; YELLOW="$(printf '\033[33m')"; RESET="$(printf '\033[0m')"
+
+echo "${YELLOW}Starting backend (FastAPI) on :8000...${RESET}"
+cd backend
+# Prefer uvicorn installed in this environment
+uvicorn app.main:app --host 0.0.0.0 --port 8000 &
+BACK_PID=$!
+cd ..
+
+# Optional: wait a few seconds for backend to warm up
+sleep 2
+echo "${GREEN}Backend started (pid $BACK_PID). Try GET /api/healthz once frontend is up.${RESET}"
+
+echo "${YELLOW}Starting frontend (Vite) on :5173...${RESET}"
+cd frontend
+# Pass host flag explicitly; vite.config.js already allows dynamic hosts
+npm run dev -- --host 0.0.0.0 --port 5173 &
+FRONT_PID=$!
+cd ..
+
+echo "${GREEN}Frontend started (pid $FRONT_PID).${RESET}"
+echo "${GREEN}Open the Replit webview URL for the frontend. Backend is at /api/healthz on port 8000.${RESET}"
+
+# Keep both processes alive; kill both on exit
+trap "kill $BACK_PID $FRONT_PID 2>/dev/null || true" EXIT
+wait -n $BACK_PID $FRONT_PID || true
+----8<----
+
+4) replit.nix — CREATE/UPDATE (repo root)
+- Provide Python 3.11, pip, Node LTS, npm, and bash.
+
+----8<---- (replit.nix)
+{ pkgs }: {
+  deps = [
+    pkgs.python311
+    pkgs.python311Packages.pip
+    pkgs.nodejs-18_x
+    pkgs.nodePackages.npm
+    pkgs.bash
+  ];
+}
+----8<----
+
+5) Make the run script executable
+- Run this once in the Replit shell after files are written:
+chmod +x .replit_run.sh
+
+6) Expectations
+- Clicking “Run” starts:
+  • FastAPI backend at http://localhost:8000 (Replit exposes a *.replit.dev URL)
+  • Vite frontend at http://localhost:5173 (also exposed on *.replit.dev)
+- The previous “Blocked request. This host is not allowed.” error will be resolved because server.allowedHosts=['*'] and --host 0.0.0.0 are set.
+
+Deliverables: updated frontend/vite.config.js, new .replit, new .replit_run.sh, updated/created replit.nix, and instructions to chmod the script.

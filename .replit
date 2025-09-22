@@ -12,31 +12,15 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Backend"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Frontend"
+args = "EquiFuel Pro"
 
 [[workflows.workflow]]
-name = "Backend"
+name = "EquiFuel Pro"
 author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd equifuel-pro/backend && make dev"
-waitForPort = 8000
-
-[workflows.workflow.metadata]
-outputType = "console"
-
-[[workflows.workflow]]
-name = "Frontend"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd equifuel-pro/frontend && npm run dev"
+args = "bash .replit_run.sh"
 waitForPort = 5000
 
 [workflows.workflow.metadata]

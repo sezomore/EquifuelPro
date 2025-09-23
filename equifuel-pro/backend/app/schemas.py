@@ -171,3 +171,33 @@ class LibrarySupplementResponse(LibrarySupplementBase):
         json_encoders = {
             datetime: lambda v: v.isoformat() if v else None
         }
+
+
+# Feed sheet schemas
+class FeedSheetItem(BaseModel):
+    meal: Literal["AM", "Lunch", "PM"]
+    item_type: Literal["forage", "feed", "supplement"]
+    name: str
+    amount_grams: Optional[float] = None
+    amount_ml: Optional[float] = None
+    scoops: Optional[str] = None  # e.g., "2.5 cups" or "1 scoop"
+    notes: Optional[str] = None
+
+class FeedSheetResponse(BaseModel):
+    horse_name: str
+    created_date: str
+    items: List[FeedSheetItem]
+    scoop_constants: Dict[str, str]
+
+# Share token schemas
+class ShareTokenCreate(BaseModel):
+    horse_id: int
+
+class ShareTokenResponse(BaseModel):
+    token: str
+    share_url: str
+
+class ShareResponse(BaseModel):
+    horse_profile: HorseProfile
+    analysis_result: AnalyzeResponse
+    created_at: datetime

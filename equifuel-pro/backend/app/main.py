@@ -7,7 +7,8 @@ from .db import get_db
 from .schemas import (
     AnalyzeRequest, AnalyzeResponse, WhatIfRequest, WhatIfResponse, 
     HorseProfile, DietInput, Recommendation, SupplementItem, ForageItem,
-    ForageLotCreate, ForageLotResponse, PlanPDFRequest, LibrarySupplementResponse
+    ForageLotCreate, ForageLotResponse, PlanPDFRequest, LibrarySupplementResponse,
+    FeedSheetResponse, FeedSheetItem, ShareTokenCreate, ShareTokenResponse, ShareResponse
 )
 from .engine import estimate_requirements, analyze_intake, compare, recommend, check_timing
 from .safety import ul_warnings
@@ -16,6 +17,7 @@ from .requirements import get_discipline_presets
 import csv
 import io
 import html
+import secrets
 from datetime import datetime
 
 app = FastAPI(title="EquiFuel Pro API", version="0.1.0")
@@ -561,3 +563,200 @@ def generate_plan_pdf(request: PlanPDFRequest):
     """
     
     return HTMLResponse(content=html_content)
+
+
+# Helper functions for new endpoints
+def calculate_scoops(amount_grams: float, amount_ml: float, item_type: str, form: str = "powder") -> str:
+    """Calculate scoop equivalents for feed items"""
+    # Scoop constants as specified in requirements
+    SCOOP_CONSTANTS = {
+        "oil_ml_per_scoop": 120,  # 120 ml oil = 1 scoop
+        "pellets_g_per_cup": 100,  # 1 cup pellets = 100g
+        "powder_g_per_scoop": 15,  # Approximate for powder supplements
+    }
+    
+    if item_type == "supplement" and form == "liquid" and amount_ml:
+        scoops = amount_ml / SCOOP_CONSTANTS["oil_ml_per_scoop"]
+        return f"{scoops:.1f} scoops" if scoops >= 1 else f"{amount_ml:.0f} ml"
+    elif item_type in ["feed", "forage"] and amount_grams:
+        cups = amount_grams / SCOOP_CONSTANTS["pellets_g_per_cup"]
+        return f"{cups:.1f} cups" if cups >= 1 else f"{amount_grams:.0f} g"
+    elif item_type == "supplement" and amount_grams:
+        scoops = amount_grams / SCOOP_CONSTANTS["powder_g_per_scoop"]
+        return f"{scoops:.1f} scoops" if scoops >= 1 else f"{amount_grams:.0f} g"
+    
+    return f"{amount_grams:.0f} g" if amount_grams else f"{amount_ml:.0f} ml"
+
+
+def generate_share_token() -> str:
+    """Generate a secure random token for sharing"""
+    return secrets.token_urlsafe(32)
+
+
+# New endpoints for feed sheet and sharing
+@app.get("/api/feedsheet", response_model=FeedSheetResponse)
+def get_feed_sheet(horse_id: int, db: Session = Depends(get_db)):
+    """Generate a printable feed sheet for a horse"""
+    from .models import Horse, Diet, DietForage, DietFeed, DietSupplement
+    from .models import LibrarySupplement, LibraryFeed, ForageLot
+    
+    # Get horse info
+    horse = db.query(Horse).filter(Horse.id == horse_id).first()
+    if not horse:
+        raise HTTPException(status_code=404, detail="Horse not found")
+    
+    # Get the most recent diet for this horse
+    diet = db.query(Diet).filter(Diet.horse_id == horse_id).order_by(Diet.created_at.desc()).first()
+    if not diet:
+        raise HTTPException(status_code=404, detail="No diet found for this horse")
+    
+    items = []
+    meals = ["AM", "Lunch", "PM"]
+    
+    # Process forages - assume split evenly across meals
+    diet_forages = db.query(DietForage).filter(DietForage.diet_id == diet.id).all()
+    for diet_forage in diet_forages:
+        forage_lot = db.query(ForageLot).filter(ForageLot.id == diet_forage.forage_lot_id).first()
+        if forage_lot:
+            amount_per_meal = diet_forage.amount_kg_per_day * 1000 / len(meals)  # Convert to grams and split
+            for meal in meals:
+                scoops = calculate_scoops(amount_per_meal, 0, "forage")
+                items.append(FeedSheetItem(
+                    meal=meal,
+                    item_type="forage",
+                    name=forage_lot.name,
+                    amount_grams=amount_per_meal,
+                    scoops=scoops
+                ))
+    
+    # Process feeds - assume split between AM and PM meals
+    diet_feeds = db.query(DietFeed).filter(DietFeed.diet_id == diet.id).all()
+    for diet_feed in diet_feeds:
+        feed = db.query(LibraryFeed).filter(LibraryFeed.id == diet_feed.feed_id).first()
+        if feed:
+            amount_per_meal = diet_feed.amount_kg_per_day * 1000 / 2  # Convert to grams and split between AM/PM
+            for meal in ["AM", "PM"]:
+                scoops = calculate_scoops(amount_per_meal, 0, "feed")
+                items.append(FeedSheetItem(
+                    meal=meal,
+                    item_type="feed",
+                    name=feed.name,
+                    amount_grams=amount_per_meal,
+                    scoops=scoops
+                ))
+    
+    # Process supplements - assume all in AM meal
+    diet_supplements = db.query(DietSupplement).filter(DietSupplement.diet_id == diet.id).all()
+    for diet_supplement in diet_supplements:
+        supplement = db.query(LibrarySupplement).filter(LibrarySupplement.id == diet_supplement.supplement_id).first()
+        if supplement:
+            # Convert servings to grams/ml based on serving size
+            amount_g = diet_supplement.servings_per_day * (supplement.serving_size_g or 15)
+            scoops = calculate_scoops(amount_g, 0, "supplement", supplement.form or "powder")
+            
+            notes = ""
+            if supplement.doping_flag_bool:
+                notes = "⚠️ Competition Risk - Check regulations before competing"
+            
+            items.append(FeedSheetItem(
+                meal="AM",
+                item_type="supplement",
+                name=supplement.name,
+                amount_grams=amount_g,
+                scoops=scoops,
+                notes=notes
+            ))
+    
+    scoop_constants = {
+        "Oil": "120 ml = 1 scoop",
+        "Pellets/Feed": "100 g = 1 cup",
+        "Powder Supplements": "15 g = 1 scoop"
+    }
+    
+    return FeedSheetResponse(
+        horse_name=horse.name,
+        created_date=datetime.now().strftime("%Y-%m-%d"),
+        items=items,
+        scoop_constants=scoop_constants
+    )
+
+
+@app.post("/api/share", response_model=ShareTokenResponse)
+def create_share_link(request: ShareTokenCreate, db: Session = Depends(get_db)):
+    """Create a shareable read-only link for a horse's diet analysis"""
+    from .models import Horse, ShareToken
+    
+    # Verify horse exists
+    horse = db.query(Horse).filter(Horse.id == request.horse_id).first()
+    if not horse:
+        raise HTTPException(status_code=404, detail="Horse not found")
+    
+    # Generate token
+    token = generate_share_token()
+    
+    # Save token to database
+    share_token = ShareToken(
+        token=token,
+        horse_id=request.horse_id
+    )
+    db.add(share_token)
+    db.commit()
+    
+    # Return token and share URL
+    share_url = f"/share/{token}"
+    return ShareTokenResponse(
+        token=token,
+        share_url=share_url
+    )
+
+
+@app.get("/api/share/{token}", response_model=ShareResponse)
+def get_shared_diet(token: str, db: Session = Depends(get_db)):
+    """Get read-only access to a diet analysis via share token"""
+    from .models import ShareToken, Horse, Diet
+    
+    # Find token
+    share_token = db.query(ShareToken).filter(ShareToken.token == token).first()
+    if not share_token:
+        raise HTTPException(status_code=404, detail="Share link not found or expired")
+    
+    # Get horse
+    horse = db.query(Horse).filter(Horse.id == share_token.horse_id).first()
+    if not horse:
+        raise HTTPException(status_code=404, detail="Horse not found")
+    
+    # Get most recent diet
+    diet = db.query(Diet).filter(Diet.horse_id == horse.id).order_by(Diet.created_at.desc()).first()
+    if not diet:
+        raise HTTPException(status_code=404, detail="No diet found for this horse")
+    
+    # Build horse profile from horse data
+    horse_profile = HorseProfile(
+        name=horse.name,
+        weight_kg=horse.weight_kg,
+        age_years=int(horse.age_years or 10),
+        discipline="general",  # Default since not stored in horse model yet
+        workload_level=horse.activity_level or "moderate"
+    )
+    
+    # Create a basic diet input and run analysis
+    diet_input = DietInput(forages=[], feeds=[], supplements=[])
+    
+    # Run analysis to get current results
+    reqs = estimate_requirements(horse_profile, None)
+    intake = analyze_intake(diet_input, horse.weight_kg, db)
+    gaps = compare(intake, reqs)
+    recs = recommend(intake, reqs, horse_profile, diet_input, None)
+    
+    analysis_result = AnalyzeResponse(
+        requirements=reqs,
+        intake=intake,
+        gaps=gaps,
+        recommendations=recs
+    )
+    
+    return ShareResponse(
+        horse_profile=horse_profile,
+        analysis_result=analysis_result,
+        created_at=share_token.created_at
+    )

@@ -325,3 +325,19 @@ class DietSupplement(Base):
     # Relationships
     diet = relationship("Diet", back_populates="diet_supplements")
     supplement = relationship("LibrarySupplement", back_populates="diet_supplements")
+
+
+class ShareToken(Base):
+    """Share tokens for read-only access to diet results"""
+
+    __tablename__ = "share_tokens"
+
+    id = Column(Integer, primary_key=True, index=True)
+    token = Column(String(64), nullable=False, unique=True, index=True)
+    horse_id = Column(Integer, ForeignKey("horses.id"), nullable=False)
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    # Relationships
+    horse = relationship("Horse")

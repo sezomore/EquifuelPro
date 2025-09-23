@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useStore } from "../store/useStore";
-import Input, { Select } from "./ui/Input";
+import Input from "./ui/Input";
+import Select from "./ui/Select";
 import Card, { CardHeader, CardTitle, CardContent } from "./ui/Card";
 import Button from "./ui/Button";
 import OverridesModal from "./OverridesModal";

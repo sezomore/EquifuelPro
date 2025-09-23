@@ -7,7 +7,8 @@ import Table, {
   TableHeaderCell,
   TableCell,
 } from "./ui/Table";
-import Input, { Select } from "./ui/Input";
+import Input from "./ui/Input";
+import Select from "./ui/Select";
 import Button from "./ui/Button";
 import Card, { CardHeader, CardTitle, CardContent } from "./ui/Card";
 
@@ -223,7 +224,7 @@ const ForageTable: React.FC = () => {
                   </TableCell>
                   <TableCell>
                     <Button
-                      variant="danger"
+                      variant="destructive"
                       size="sm"
                       onClick={() => removeForage(index)}
                     >
@@ -351,7 +352,7 @@ const FeedTable: React.FC = () => {
                   </TableCell>
                   <TableCell>
                     <Button
-                      variant="danger"
+                      variant="destructive"
                       size="sm"
                       onClick={() => removeFeed(index)}
                     >
@@ -501,7 +502,7 @@ const SupplementTable: React.FC = () => {
                           (s) => s.id === supplement.supplement_id
                         );
                         return libSupplement?.doping_flag_bool ? (
-                          <Badge variant="medium" className="ml-2 text-xs">
+                          <Badge variant="warning" className="ml-2 text-xs">
                             Competition Risk
                           </Badge>
                         ) : null;
@@ -539,7 +540,7 @@ const SupplementTable: React.FC = () => {
                   </TableCell>
                   <TableCell>
                     <Button
-                      variant="danger"
+                      variant="destructive"
                       size="sm"
                       onClick={() => removeSupplement(index)}
                     >

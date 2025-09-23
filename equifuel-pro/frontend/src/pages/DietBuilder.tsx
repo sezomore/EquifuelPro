@@ -9,7 +9,8 @@ import {
 import LiveTotals from "../components/LiveTotals";
 import ScheduleEditor from "../components/ScheduleEditor";
 import Button from "../components/ui/Button";
-import Card, { CardContent, Badge } from "../components/ui/Card";
+import Card, { CardContent } from "../components/ui/Card";
+import Badge from "../components/ui/Badge";
 import { useStore } from "../store/useStore";
 
 const DietBuilder: React.FC = () => {

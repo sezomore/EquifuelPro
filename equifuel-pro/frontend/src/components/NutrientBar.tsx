@@ -32,8 +32,8 @@ const NutrientBar: React.FC<NutrientBarProps> = ({
 
   const getStatusBadge = () => {
     if (status === "adequate") return <Badge variant="success">Adequate</Badge>;
-    if (status === "deficit") return <Badge variant="high">Deficit</Badge>;
-    return <Badge variant="critical">Excess</Badge>;
+    if (status === "deficit") return <Badge variant="warning">Deficit</Badge>;
+    return <Badge variant="destructive">Excess</Badge>;
   };
 
   const displayPercentage = Math.min(percentage, 150); // Cap display at 150%

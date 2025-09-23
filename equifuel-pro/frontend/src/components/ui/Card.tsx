@@ -1,124 +1,108 @@
 import React from "react";
+import { clsx } from "clsx";
 
-interface CardProps {
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
-  className?: string;
-  padding?: "none" | "sm" | "md" | "lg";
-  hover?: boolean;
 }
 
-const paddingClasses = {
-  none: "",
-  sm: "p-4",
-  md: "p-6",
-  lg: "p-8",
-};
-
-const Card: React.FC<CardProps> = ({
-  children,
-  className = "",
-  padding = "md",
-  hover = false,
-}) => {
-  return (
+const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, children, ...props }, ref) => (
     <div
-      className={`
-        ${hover ? "card-hover" : "card"}
-        ${paddingClasses[padding]}
-        ${className}
-      `.trim()}
+      ref={ref}
+      className={clsx(
+        "rounded-lg border bg-card text-card-foreground shadow-sm",
+        className
+      )}
+      {...props}
     >
       {children}
     </div>
-  );
-};
+  )
+);
+Card.displayName = "Card";
 
-interface CardHeaderProps {
+interface CardHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
-  className?: string;
-  icon?: React.ReactNode;
 }
 
-export const CardHeader: React.FC<CardHeaderProps> = ({
-  children,
-  className = "",
-  icon,
-}) => {
-  return (
-    <div className={`pb-4 border-b border-slate-200 mb-6 ${className}`}>
-      <div className="flex items-center">
-        {icon && (
-          <div className="mr-3 p-2 bg-brand-50 rounded-lg">
-            <span className="text-brand-600">{icon}</span>
-          </div>
-        )}
-        {children}
-      </div>
-    </div>
-  );
-};
-
-interface CardTitleProps {
-  children: React.ReactNode;
-  className?: string;
-  as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
-  subtitle?: string;
-}
-
-export const CardTitle: React.FC<CardTitleProps> = ({
-  children,
-  className = "",
-  as: Component = "h3",
-  subtitle,
-}) => {
-  return (
-    <div>
-      <Component className={`text-xl font-semibold text-slate-900 ${className}`}>
-        {children}
-      </Component>
-      {subtitle && (
-        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
-      )}
-    </div>
-  );
-};
-
-interface CardContentProps {
-  children: React.ReactNode;
-  className?: string;
-}
-
-export const CardContent: React.FC<CardContentProps> = ({
-  children,
-  className = "",
-}) => {
-  return <div className={className}>{children}</div>;
-};
-
-interface BadgeProps {
-  children: React.ReactNode;
-  variant?: "success" | "warning" | "error" | "info" | "neutral";
-  className?: string;
-}
-
-export const Badge: React.FC<BadgeProps> = ({
-  children,
-  variant = "neutral",
-  className = "",
-}) => {
-  const variantClasses = {
-    success: "badge-success",
-    warning: "badge-warning", 
-    error: "badge-error",
-    info: "badge-info",
-    neutral: "badge bg-slate-100 text-slate-800",
-  };
-
-  return (
-    <span className={`${variantClasses[variant]} ${className}`}>
+export const CardHeader = React.forwardRef<HTMLDivElement, CardHeaderProps>(
+  ({ className, children, ...props }, ref) => (
+    <div
+      ref={ref}
+      className={clsx("flex flex-col space-y-1.5 p-6", className)}
+      {...props}
+    >
       {children}
-    </span>
-  );
-};
+    </div>
+  )
+);
+CardHeader.displayName = "CardHeader";
+
+interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
+  children: React.ReactNode;
+}
+
+export const CardTitle = React.forwardRef<HTMLHeadingElement, CardTitleProps>(
+  ({ className, children, ...props }, ref) => (
+    <h3
+      ref={ref}
+      className={clsx(
+        "text-2xl font-semibold leading-none tracking-tight",
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </h3>
+  )
+);
+CardTitle.displayName = "CardTitle";
+
+interface CardDescriptionProps extends React.HTMLAttributes<HTMLParagraphElement> {
+  children: React.ReactNode;
+}
+
+export const CardDescription = React.forwardRef<HTMLParagraphElement, CardDescriptionProps>(
+  ({ className, children, ...props }, ref) => (
+    <p
+      ref={ref}
+      className={clsx("text-sm text-muted-foreground", className)}
+      {...props}
+    >
+      {children}
+    </p>
+  )
+);
+CardDescription.displayName = "CardDescription";
+
+interface CardContentProps extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+}
+
+export const CardContent = React.forwardRef<HTMLDivElement, CardContentProps>(
+  ({ className, children, ...props }, ref) => (
+    <div ref={ref} className={clsx("p-6 pt-0", className)} {...props}>
+      {children}
+    </div>
+  )
+);
+CardContent.displayName = "CardContent";
+
+interface CardFooterProps extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+}
+
+export const CardFooter = React.forwardRef<HTMLDivElement, CardFooterProps>(
+  ({ className, children, ...props }, ref) => (
+    <div
+      ref={ref}
+      className={clsx("flex items-center p-6 pt-0", className)}
+      {...props}
+    >
+      {children}
+    </div>
+  )
+);
+CardFooter.displayName = "CardFooter";
 
 export default Card;

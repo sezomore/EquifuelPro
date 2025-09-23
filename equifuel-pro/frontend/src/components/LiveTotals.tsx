@@ -170,11 +170,11 @@ const LiveTotals: React.FC = () => {
       case "good":
         return <Badge variant="success">✓</Badge>;
       case "low":
-        return <Badge variant="high">Low</Badge>;
+        return <Badge variant="warning">Low</Badge>;
       case "high":
-        return <Badge variant="critical">High</Badge>;
+        return <Badge variant="destructive">High</Badge>;
       default:
-        return <Badge variant="info">?</Badge>;
+        return <Badge variant="secondary">?</Badge>;
     }
   };
 

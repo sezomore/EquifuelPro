@@ -50,7 +50,7 @@ const SaltCard: React.FC<SaltCardProps> = ({ recommendations, onAddSalt, isAnaly
             </div>
             <CardTitle className="text-blue-900">Salt & Electrolytes</CardTitle>
           </div>
-          <Badge variant="high">Priority</Badge>
+          <Badge variant="warning">Priority</Badge>
         </div>
       </CardHeader>
       

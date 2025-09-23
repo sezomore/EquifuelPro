@@ -22,6 +22,7 @@ export interface ForageItem {
   forage_id: number;
   amount_kg_per_day: number;
   name?: string; // For display purposes
+  analysis_json?: Record<string, any>; // For lot analysis
 }
 
 export interface FeedItem {

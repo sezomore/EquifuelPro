@@ -174,11 +174,11 @@ const ForageLots: React.FC = () => {
     setShowForm(true);
   };
 
-  const getSourceBadgeVariant = (source: string) => {
+  const getSourceBadgeVariant = (source: string): "success" | "info" | "medium" => {
     switch (source) {
       case "Lab": return "success";
       case "Typical": return "info";
-      case "Label": return "warning";
+      case "Label": return "medium";
       default: return "info";
     }
   };

@@ -1,4 +1,5 @@
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
+from typing import List
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from .db import get_db
@@ -150,61 +151,4 @@ def update_forage_lot_by_id(lot_id: int, forage_lot: ForageLotCreate, db: Sessio
         raise HTTPException(status_code=404, detail="Forage lot not found")
     return updated_lot
 
-@app.post("/api/forage-lots/import-csv")
-async def import_forage_lots_csv(file: UploadFile, db: Session = Depends(get_db)):
-    """Import forage lots from CSV file"""
-    from fastapi import UploadFile
-    
-    if not file.filename.endswith('.csv'):
-        raise HTTPException(status_code=400, detail="File must be a CSV")
-    
-    content = await file.read()
-    csv_content = content.decode('utf-8')
-    
-    # Parse CSV
-    reader = csv.DictReader(io.StringIO(csv_content))
-    created_lots = []
-    errors = []
-    
-    for row_num, row in enumerate(reader, start=2):  # Start at 2 to account for header
-        try:
-            # Map CSV headers to schema fields
-            lot_data = {
-                "name": row.get("name", "").strip(),
-                "dm_percent": float(row.get("dm", 0)),
-                "de_mcal_per_kg": float(row.get("DE", 0)),
-                "cp_percent": float(row.get("CP", 0)),
-                "ca_percent": float(row.get("Ca", 0)),
-                "p_percent": float(row.get("P", 0)),
-                "source": row.get("source", "Lab").strip()
-            }
-            
-            # Optional fields
-            if row.get("NSC"):
-                lot_data["nsc_percent"] = float(row["NSC"])
-            if row.get("K"):
-                lot_data["k_percent"] = float(row["K"])
-            if row.get("Na"):
-                lot_data["na_percent"] = float(row["Na"])
-            if row.get("Cl"):
-                lot_data["cl_percent"] = float(row["Cl"])
-            
-            # Validate required fields
-            if not lot_data["name"]:
-                errors.append(f"Row {row_num}: Name is required")
-                continue
-                
-            forage_lot = ForageLotCreate(**lot_data)
-            created_lot = create_forage_lot(db, forage_lot)
-            created_lots.append(created_lot)
-            
-        except (ValueError, TypeError) as e:
-            errors.append(f"Row {row_num}: {str(e)}")
-        except Exception as e:
-            errors.append(f"Row {row_num}: Unexpected error - {str(e)}")
-    
-    return {
-        "imported_count": len(created_lots),
-        "created_lots": [lot.id for lot in created_lots],
-        "errors": errors
-    }
+# CSV import temporarily disabled - requires python-multipart package

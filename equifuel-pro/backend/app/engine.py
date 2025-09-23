@@ -1,4 +1,6 @@
-from typing import List, Optional
+from typing import List, Optional, TYPE_CHECKING
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 from .schemas import (
     HorseProfile, DietInput, Requirements, Intake, GapExcess, Recommendation

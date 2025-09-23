@@ -1,5 +1,6 @@
 from typing import List, Optional, Literal, Dict, Any
 from pydantic import BaseModel, Field
+from datetime import datetime
 from .schemas_schedule import Schedule
 
 Workload = Literal["maintenance", "light", "moderate", "heavy", "very_heavy"]
@@ -124,8 +125,11 @@ class ForageLotCreate(ForageLotBase):
 
 class ForageLotResponse(ForageLotBase):
     id: int
-    created_at: str
-    updated_at: Optional[str] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
 
     class Config:
         from_attributes = True
+        json_encoders = {
+            datetime: lambda v: v.isoformat() if v else None
+        }

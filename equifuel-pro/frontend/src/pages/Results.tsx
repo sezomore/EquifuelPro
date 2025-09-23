@@ -51,6 +51,10 @@ const Results: React.FC = () => {
     Set<number>
   >(new Set());
   const [isAddingSalt, setIsAddingSalt] = useState(false);
+  const [shareLink, setShareLink] = useState<string>("");
+  const [isCreatingShare, setIsCreatingShare] = useState(false);
+  const [showPrintView, setShowPrintView] = useState(false);
+  const [feedSheetData, setFeedSheetData] = useState<any>(null);
 
   // Check if we have enough data for analysis
   const hasValidProfile = horseProfile.name && horseProfile.weight_kg > 0;
@@ -207,6 +211,59 @@ const Results: React.FC = () => {
       showError("Unable to export nutrition plan", "Export Error");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handlePrintFeedSheet = async () => {
+    if (!horseProfile.name) return;
+
+    try {
+      // For now, use horse ID = 1 as a placeholder since we don't have horse management yet
+      const response = await fetch(`${API_URL}/api/feedsheet?horse_id=1`);
+      
+      if (response.ok) {
+        const data = await response.json();
+        setFeedSheetData(data);
+        setShowPrintView(true);
+      } else {
+        throw new Error("Failed to generate feed sheet");
+      }
+    } catch (error) {
+      showError(`Failed to generate feed sheet: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+  };
+
+  const handleCreateShareLink = async () => {
+    if (!horseProfile.name) return;
+
+    setIsCreatingShare(true);
+    try {
+      // For now, use horse ID = 1 as a placeholder since we don't have horse management yet
+      const response = await fetch(`${API_URL}/api/share`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          horse_id: 1
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const fullUrl = `${window.location.origin}${data.share_url}`;
+        setShareLink(fullUrl);
+        
+        // Copy to clipboard
+        await navigator.clipboard.writeText(fullUrl);
+        alert("Share link copied to clipboard!");
+      } else {
+        throw new Error("Failed to create share link");
+      }
+    } catch (error) {
+      showError(`Failed to create share link: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    } finally {
+      setIsCreatingShare(false);
     }
   };
 
@@ -718,7 +775,7 @@ const Results: React.FC = () => {
           />
 
           {/* Action Buttons */}
-          <div className="flex justify-center space-x-4">
+          <div className="flex justify-center space-x-4 flex-wrap">
             <Link to="/diet">
               <Button variant="secondary">Modify Diet</Button>
             </Link>
@@ -734,6 +791,110 @@ const Results: React.FC = () => {
               </svg>
               Export PDF
             </Button>
+            <Button 
+              variant="secondary" 
+              onClick={handlePrintFeedSheet}
+              disabled={isLoading || !analysisData}
+              className="inline-flex items-center"
+            >
+              <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              Print Feed Sheet
+            </Button>
+            <Button 
+              variant="secondary" 
+              onClick={handleCreateShareLink}
+              disabled={isLoading || !analysisData || isCreatingShare}
+              className="inline-flex items-center"
+            >
+              <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+              </svg>
+              {isCreatingShare ? "Creating..." : "Create Share Link"}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Printable Feed Sheet Modal */}
+      {showPrintView && feedSheetData && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-5 border w-11/12 max-w-4xl shadow-lg rounded-md bg-white">
+            <div className="mt-3">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-bold text-gray-900">Feed Sheet - {feedSheetData.horse_name}</h3>
+                <div className="space-x-2">
+                  <Button 
+                    variant="primary" 
+                    onClick={() => window.print()}
+                    className="inline-flex items-center"
+                  >
+                    <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    Print
+                  </Button>
+                  <Button 
+                    variant="secondary" 
+                    onClick={() => setShowPrintView(false)}
+                  >
+                    Close
+                  </Button>
+                </div>
+              </div>
+              
+              <div className="print:block">
+                <div className="text-center mb-6">
+                  <h1 className="text-2xl font-bold text-gray-900">Daily Feed Sheet</h1>
+                  <p className="text-lg text-gray-600">{feedSheetData.horse_name}</p>
+                  <p className="text-sm text-gray-500">Created: {feedSheetData.created_date}</p>
+                </div>
+
+                {/* Feed Schedule Table */}
+                <div className="mb-6">
+                  <table className="w-full border-collapse border border-gray-300">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="border border-gray-300 px-4 py-2 text-left">Meal</th>
+                        <th className="border border-gray-300 px-4 py-2 text-left">Item</th>
+                        <th className="border border-gray-300 px-4 py-2 text-left">Amount</th>
+                        <th className="border border-gray-300 px-4 py-2 text-left">Scoops</th>
+                        <th className="border border-gray-300 px-4 py-2 text-left">Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {feedSheetData.items.map((item: any, index: number) => (
+                        <tr key={index} className={index % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                          <td className="border border-gray-300 px-4 py-2 font-medium">{item.meal}</td>
+                          <td className="border border-gray-300 px-4 py-2">{item.name}</td>
+                          <td className="border border-gray-300 px-4 py-2">
+                            {item.amount_grams ? `${item.amount_grams.toFixed(0)}g` : 
+                             item.amount_ml ? `${item.amount_ml.toFixed(0)}ml` : ""}
+                          </td>
+                          <td className="border border-gray-300 px-4 py-2">{item.scoops}</td>
+                          <td className="border border-gray-300 px-4 py-2 text-sm">{item.notes || ""}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Scoop Constants Reference */}
+                <div className="mb-6 p-4 bg-gray-50 rounded">
+                  <h3 className="font-medium text-gray-900 mb-2">Scoop Reference:</h3>
+                  <div className="text-sm text-gray-700 space-y-1">
+                    {Object.entries(feedSheetData.scoop_constants).map(([key, value]) => (
+                      <div key={key}>• <strong>{key}:</strong> {value}</div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="text-xs text-gray-500 text-center">
+                  EquiFuel Pro - Professional Equine Sports Nutrition Management
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

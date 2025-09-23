@@ -7,7 +7,7 @@ from .db import get_db
 from .schemas import (
     AnalyzeRequest, AnalyzeResponse, WhatIfRequest, WhatIfResponse, 
     HorseProfile, DietInput, Recommendation, SupplementItem, ForageItem,
-    ForageLotCreate, ForageLotResponse, PlanPDFRequest
+    ForageLotCreate, ForageLotResponse, PlanPDFRequest, LibrarySupplementResponse
 )
 from .engine import estimate_requirements, analyze_intake, compare, recommend, check_timing
 from .safety import ul_warnings
@@ -173,6 +173,100 @@ def update_forage_lot_by_id(lot_id: int, forage_lot: ForageLotCreate, db: Sessio
     if not updated_lot:
         raise HTTPException(status_code=404, detail="Forage lot not found")
     return updated_lot
+
+# Library endpoints
+@app.get("/api/library/supplements")
+def get_library_supplements(
+    search: str = None,
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db)
+):
+    """Get library supplements with optional search filter"""
+    from .models import LibrarySupplement
+    
+    query = db.query(LibrarySupplement).order_by(LibrarySupplement.id.asc())
+    
+    if search:
+        query = query.filter(LibrarySupplement.name.ilike(f"%{search}%"))
+    
+    total_count = query.count()
+    items = query.offset(skip).limit(limit).all()
+    
+    # Convert to dict to ensure all fields are serialized properly
+    items_data = []
+    for item in items:
+        item_dict = {
+            "id": item.id,
+            "name": item.name,
+            "manufacturer": item.manufacturer,
+            "category": item.category,
+            "form": item.form,
+            "serving_size_g": item.serving_size_g,
+            "description": item.description,
+            "doping_flag_bool": item.doping_flag_bool,
+            "doping_notes": item.doping_notes,
+            "created_at": item.created_at,
+            "updated_at": item.updated_at
+        }
+        items_data.append(item_dict)
+    
+    return {
+        "items": items_data,
+        "total_count": total_count,
+        "skip": skip,
+        "limit": limit
+    }
+
+@app.get("/api/library/forages")
+def get_library_forages(
+    search: str = None,
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db)
+):
+    """Get library forages with optional search filter"""
+    from .models import LibraryForage
+    
+    query = db.query(LibraryForage)
+    
+    if search:
+        query = query.filter(LibraryForage.name.ilike(f"%{search}%"))
+    
+    total_count = query.count()
+    items = query.offset(skip).limit(limit).all()
+    
+    return {
+        "items": items,
+        "total_count": total_count,
+        "skip": skip,
+        "limit": limit
+    }
+
+@app.get("/api/library/feeds")
+def get_library_feeds(
+    search: str = None,
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db)
+):
+    """Get library feeds with optional search filter"""
+    from .models import LibraryFeed
+    
+    query = db.query(LibraryFeed)
+    
+    if search:
+        query = query.filter(LibraryFeed.name.ilike(f"%{search}%"))
+    
+    total_count = query.count()
+    items = query.offset(skip).limit(limit).all()
+    
+    return {
+        "items": items,
+        "total_count": total_count,
+        "skip": skip,
+        "limit": limit
+    }
 
 # CSV import temporarily disabled - requires python-multipart package
 

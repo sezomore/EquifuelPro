@@ -150,14 +150,24 @@ def analyze_intake(diet: DietInput, horse_weight_kg: float, db: "Session" = None
             if per_meal > STARCH_LIMIT_G_PER_KG_BW * horse_weight_kg:
                 starch_warnings.append(f"{comp.name}: estimated per-meal starch {per_meal:.0f} g exceeds {STARCH_LIMIT_G_PER_KG_BW} g/kg BW")
 
+    # Check for competition restrictions - batch lookup all supplement IDs
+    if db and diet.supplements:
+        from .models import LibrarySupplement
+        # Get all supplement IDs at once
+        supplement_ids = [s.supplement_id for s in diet.supplements if hasattr(s, 'supplement_id')]
+        if supplement_ids:
+            # Batch query for all supplements to avoid N queries
+            flagged_records = db.query(LibrarySupplement).filter(
+                LibrarySupplement.id.in_(supplement_ids),
+                LibrarySupplement.doping_flag_bool == True
+            ).all()
+            flagged_names_by_id = {record.id: record.name for record in flagged_records}
+            # Add flagged supplement names to the list
+            for s in diet.supplements:
+                if hasattr(s, 'supplement_id') and s.supplement_id in flagged_names_by_id:
+                    flagged_supplements.append(flagged_names_by_id[s.supplement_id])
+
     for s in diet.supplements:
-        # Check for competition restrictions if database access is available
-        if db:
-            from .models import LibrarySupplement
-            # Try to find supplement by name to check doping flag
-            supp_record = db.query(LibrarySupplement).filter(LibrarySupplement.name == s.name).first()
-            if supp_record and supp_record.doping_flag_bool:
-                flagged_supplements.append(s.name)
         
         a = s.actives_json or {}
         if "vitE_IU" in a:

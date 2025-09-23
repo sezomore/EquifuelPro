@@ -401,6 +401,7 @@ const SupplementTable: React.FC = () => {
     );
     if (!supplement) return;
 
+    // Ensure supplement_id is sent for proper flagging detection
     addSupplement({
       supplement_id: supplement.id,
       amount_per_day: parseFloat(amount),

@@ -30,9 +30,11 @@ class FeedItem(ForageItem):
     pass
 
 class SupplementItem(BaseModel):
-    name: str
+    supplement_id: int
+    name: Optional[str] = None  # For display purposes
     form: str = "powder"
     amount_per_day: float  # g or ml
+    unit: Literal["servings", "g", "ml"] = "servings"
     actives_json: Dict[str, Any] = Field(default_factory=dict)
 
 class DietInput(BaseModel):

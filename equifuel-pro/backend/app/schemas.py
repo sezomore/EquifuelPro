@@ -144,3 +144,28 @@ class ForageLotResponse(ForageLotBase):
         json_encoders = {
             datetime: lambda v: v.isoformat() if v else None
         }
+
+# Library Supplement schemas
+class LibrarySupplementBase(BaseModel):
+    name: str
+    manufacturer: Optional[str] = None
+    category: Optional[str] = None
+    form: Optional[str] = None
+    serving_size_g: Optional[float] = None
+    description: Optional[str] = None
+    doping_flag_bool: bool = False
+    doping_notes: Optional[str] = None
+
+class LibrarySupplementCreate(LibrarySupplementBase):
+    pass
+
+class LibrarySupplementResponse(LibrarySupplementBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+        json_encoders = {
+            datetime: lambda v: v.isoformat() if v else None
+        }

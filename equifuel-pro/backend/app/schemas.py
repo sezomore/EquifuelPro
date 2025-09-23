@@ -110,6 +110,11 @@ class WhatIfResponse(BaseModel):
     requirements: Requirements
     gaps_excesses: List[GapExcess]
 
+class PlanPDFRequest(BaseModel):
+    analyze_response: AnalyzeResponse
+    horse_profile: HorseProfile
+    diet_input: DietInput
+
 # Forage Lot schemas
 class ForageLotBase(BaseModel):
     name: str

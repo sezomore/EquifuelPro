@@ -1,4 +1,5 @@
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
+from fastapi.responses import HTMLResponse
 from typing import List
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -6,7 +7,7 @@ from .db import get_db
 from .schemas import (
     AnalyzeRequest, AnalyzeResponse, WhatIfRequest, WhatIfResponse, 
     HorseProfile, DietInput, Recommendation, SupplementItem, ForageItem,
-    ForageLotCreate, ForageLotResponse
+    ForageLotCreate, ForageLotResponse, PlanPDFRequest
 )
 from .engine import estimate_requirements, analyze_intake, compare, recommend, check_timing
 from .safety import ul_warnings
@@ -14,6 +15,7 @@ from .forage_lots import create_forage_lot, get_forage_lots, get_forage_lot, upd
 from .requirements import get_discipline_presets
 import csv
 import io
+from datetime import datetime
 
 app = FastAPI(title="EquiFuel Pro API", version="0.1.0")
 
@@ -158,3 +160,248 @@ def update_forage_lot_by_id(lot_id: int, forage_lot: ForageLotCreate, db: Sessio
     return updated_lot
 
 # CSV import temporarily disabled - requires python-multipart package
+
+def format_nutrient_table(intake, requirements):
+    """Format intake vs requirements as HTML table"""
+    nutrients = [
+        ("DE (Mcal/day)", f"{intake.de_mcal_per_day:.1f}", f"{requirements.de_mcal_per_day:.1f}"),
+        ("Crude Protein (g/day)", f"{intake.cp_g_per_day:.0f}", f"{requirements.cp_g_per_day:.0f}"),
+        ("Lysine (g/day)", f"{intake.lysine_g_per_day:.1f}", f"{requirements.lysine_g_per_day:.1f}"),
+        ("Sodium (g/day)", f"{intake.na_g_per_day:.1f}", f"{requirements.na_g_per_day:.1f}"),
+        ("Potassium (g/day)", f"{intake.k_g_per_day:.1f}", f"{requirements.k_g_per_day:.1f}"),
+        ("Chloride (g/day)", f"{intake.cl_g_per_day:.1f}", f"{requirements.cl_g_per_day:.1f}"),
+        ("Calcium (g/day)", f"{intake.ca_g_per_day:.1f}", f"{requirements.ca_g_per_day:.1f}"),
+        ("Phosphorus (g/day)", f"{intake.p_g_per_day:.1f}", f"{requirements.p_g_per_day:.1f}"),
+        ("Ca:P Ratio", f"{intake.ca_g_per_day/max(intake.p_g_per_day, 0.1):.1f}:1" if intake.p_g_per_day > 0 else "N/A", "1.5-3.0:1"),
+        ("Vitamin E (IU/day)", f"{intake.vit_e_iu_per_day:.0f}", f"{requirements.vit_e_iu_per_day:.0f}"),
+    ]
+    
+    table_html = """
+    <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+        <thead>
+            <tr style="background-color: #f8f9fa;">
+                <th style="border: 1px solid #ddd; padding: 12px; text-align: left;">Nutrient</th>
+                <th style="border: 1px solid #ddd; padding: 12px; text-align: center;">Current Intake</th>
+                <th style="border: 1px solid #ddd; padding: 12px; text-align: center;">Requirement</th>
+                <th style="border: 1px solid #ddd; padding: 12px; text-align: center;">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+    """
+    
+    for nutrient, intake_val, req_val in nutrients:
+        if nutrient == "Ca:P Ratio":
+            status = "✓ Good" if "1.5" in req_val else "?"
+            status_color = "#28a745" if status == "✓ Good" else "#ffc107"
+        else:
+            try:
+                intake_num = float(intake_val.replace(",", ""))
+                req_num = float(req_val.replace(",", ""))
+                if intake_num >= req_num * 0.9:
+                    status = "✓ Met"
+                    status_color = "#28a745"
+                elif intake_num >= req_num * 0.7:
+                    status = "⚠ Low"
+                    status_color = "#ffc107"
+                else:
+                    status = "✗ Deficit"
+                    status_color = "#dc3545"
+            except:
+                status = "?"
+                status_color = "#6c757d"
+        
+        table_html += f"""
+            <tr>
+                <td style="border: 1px solid #ddd; padding: 8px; font-weight: 500;">{nutrient}</td>
+                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{intake_val}</td>
+                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{req_val}</td>
+                <td style="border: 1px solid #ddd; padding: 8px; text-align: center; color: {status_color}; font-weight: bold;">{status}</td>
+            </tr>
+        """
+    
+    table_html += """
+        </tbody>
+    </table>
+    """
+    return table_html
+
+@app.post("/api/plan/pdf")
+def generate_plan_pdf(request: PlanPDFRequest):
+    """Generate HTML nutrition plan for PDF conversion"""
+    analysis = request.analyze_response
+    horse = request.horse_profile
+    diet = request.diet_input
+    
+    # Get top 5 recommendations
+    top_recs = analysis.recommendations[:5]
+    
+    # Format safety warnings
+    safety_warnings = [rec for rec in analysis.recommendations if "⚠️" in rec.title or "Over safe upper limit" in rec.title]
+    
+    # Generate HTML content
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+        <title>EquiFuel Pro Nutrition Plan - {horse.name}</title>
+        <style>
+            @page {{
+                size: A4;
+                margin: 1in;
+            }}
+            body {{
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                line-height: 1.4;
+                color: #333;
+                margin: 0;
+                padding: 0;
+            }}
+            .header {{
+                text-align: center;
+                border-bottom: 3px solid #2563eb;
+                padding-bottom: 20px;
+                margin-bottom: 30px;
+            }}
+            .header h1 {{
+                color: #1e40af;
+                margin: 0 0 10px 0;
+                font-size: 24px;
+            }}
+            .header .subtitle {{
+                color: #6b7280;
+                font-size: 14px;
+                margin: 5px 0;
+            }}
+            .section {{
+                margin-bottom: 25px;
+                page-break-inside: avoid;
+            }}
+            .section h2 {{
+                color: #1e40af;
+                border-left: 4px solid #2563eb;
+                padding-left: 10px;
+                margin-bottom: 15px;
+                font-size: 18px;
+            }}
+            .horse-info {{
+                background-color: #f8f9fa;
+                padding: 15px;
+                border-radius: 8px;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 15px;
+            }}
+            .horse-info div {{
+                margin: 5px 0;
+            }}
+            .horse-info strong {{
+                color: #374151;
+            }}
+            .recommendation {{
+                border: 1px solid #e5e7eb;
+                border-radius: 6px;
+                padding: 15px;
+                margin-bottom: 15px;
+                background-color: #ffffff;
+            }}
+            .recommendation h3 {{
+                color: #1f2937;
+                margin: 0 0 8px 0;
+                font-size: 16px;
+            }}
+            .recommendation .why {{
+                color: #4b5563;
+                font-style: italic;
+                margin-bottom: 8px;
+            }}
+            .recommendation .how {{
+                color: #374151;
+                margin-bottom: 8px;
+            }}
+            .recommendation .risk {{
+                color: #dc2626;
+                font-size: 14px;
+                background-color: #fef2f2;
+                padding: 8px;
+                border-radius: 4px;
+                border-left: 3px solid #dc2626;
+            }}
+            .safety-warning {{
+                background-color: #fef2f2;
+                border: 2px solid #dc2626;
+                border-radius: 8px;
+                padding: 15px;
+                margin-bottom: 20px;
+            }}
+            .safety-warning h3 {{
+                color: #dc2626;
+                margin: 0 0 10px 0;
+            }}
+            .footer {{
+                text-align: center;
+                color: #6b7280;
+                font-size: 12px;
+                border-top: 1px solid #e5e7eb;
+                padding-top: 15px;
+                margin-top: 30px;
+            }}
+            table {{
+                font-size: 14px;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <h1>EquiFuel Pro Nutrition Plan</h1>
+            <div class="subtitle">Professional Equine Sports Nutrition Analysis</div>
+            <div class="subtitle">Generated on {datetime.now().strftime('%B %d, %Y')}</div>
+        </div>
+
+        <div class="section">
+            <h2>Horse Profile</h2>
+            <div class="horse-info">
+                <div><strong>Name:</strong> {horse.name}</div>
+                <div><strong>Weight:</strong> {horse.weight_kg} kg</div>
+                <div><strong>Age:</strong> {horse.age_years} years</div>
+                <div><strong>Discipline:</strong> {horse.discipline.replace('_', ' ').title()}</div>
+                <div><strong>Workload:</strong> {horse.workload_level.replace('_', ' ').title()}</div>
+                <div><strong>Climate:</strong> {horse.climate.title()}</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Nutritional Analysis - Intake vs Requirements</h2>
+            {format_nutrient_table(analysis.intake, analysis.requirements)}
+        </div>
+
+        {"".join([f'''
+        <div class="safety-warning">
+            <h3>{rec.title}</h3>
+            <div><strong>Issue:</strong> {rec.why}</div>
+            <div><strong>Action:</strong> {rec.how_to_apply}</div>
+            {f'<div class="risk"><strong>Important:</strong> {rec.risk_notes}</div>' if rec.risk_notes else ''}
+        </div>
+        ''' for rec in safety_warnings])}
+
+        <div class="section">
+            <h2>Top Nutrition Recommendations</h2>
+            {"".join([f'''
+            <div class="recommendation">
+                <h3>{rec.title}</h3>
+                <div class="why"><strong>Why:</strong> {rec.why}</div>
+                <div class="how"><strong>How to Apply:</strong> {rec.how_to_apply}</div>
+                {f'<div class="risk"><strong>Caution:</strong> {rec.risk_notes}</div>' if rec.risk_notes else ''}
+            </div>
+            ''' for rec in top_recs if "⚠️" not in rec.title])}
+        </div>
+
+        <div class="footer">
+            <p>This analysis is for educational purposes and should be reviewed with a qualified equine nutritionist or veterinarian.</p>
+            <p>EquiFuel Pro - Professional Equine Sports Nutrition Management</p>
+        </div>
+    </body>
+    </html>
+    """
+    
+    return HTMLResponse(content=html_content)

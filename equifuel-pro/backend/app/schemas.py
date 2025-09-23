@@ -40,10 +40,15 @@ class DietInput(BaseModel):
     feeds: List[FeedItem] = []
     supplements: List[SupplementItem] = []
 
+class RequirementOverrides(BaseModel):
+    sweat_mult: Optional[float] = None
+    vit_e_iu: Optional[int] = None
+
 class AnalyzeRequest(BaseModel):
     horse_profile: HorseProfile
     diet: DietInput
     schedule: Optional[Schedule] = None
+    overrides: Optional[RequirementOverrides] = None
 
 class Requirements(BaseModel):
     de_mcal_per_day: float

@@ -38,7 +38,7 @@ interface AnalysisResponse {
 }
 
 const Results: React.FC = () => {
-  const { horseProfile, dietInput, schedule, isLoading, setIsLoading, error, setError, addSaltSupplement } =
+  const { horseProfile, dietInput, schedule, overrides, isLoading, setIsLoading, error, setError, addSaltSupplement } =
     useStore();
   const { showError } = useToastContext();
   const [analysisData, setAnalysisData] = useState<AnalysisResponse | null>(
@@ -82,9 +82,19 @@ const Results: React.FC = () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          horse_profile: horseProfile,
+          horse_profile: {
+            ...horseProfile,
+            // Map frontend activity_level to backend workload_level
+            workload_level: horseProfile.activity_level === "maintenance" ? "maintenance" :
+                           horseProfile.activity_level === "light_work" ? "light" :
+                           horseProfile.activity_level === "moderate_work" ? "moderate" :
+                           horseProfile.activity_level === "heavy_work" ? "heavy" :
+                           horseProfile.activity_level === "very_heavy_work" ? "very_heavy" :
+                           "moderate" // fallback
+          },
           diet: dietInput,
           schedule: schedule.meals.length > 0 ? schedule : undefined,
+          overrides: Object.keys(overrides).length > 0 ? overrides : undefined,
         }),
       });
 

@@ -13,7 +13,7 @@ export interface HorseProfile {
     | "very_heavy_work";
   life_stage: "young" | "mature" | "senior";
   sex: "mare" | "stallion" | "gelding";
-  discipline?: "jumping" | "dressage" | "endurance" | "racing";
+  discipline?: "jumping" | "dressage" | "eventing" | "endurance" | "racing" | "general";
   climate?: "temperate" | "hot" | "cold";
 }
 
@@ -57,6 +57,12 @@ export interface Schedule {
   timezone: string;
 }
 
+// Types for Requirement Overrides
+export interface RequirementOverrides {
+  sweat_mult?: number;
+  vit_e_iu?: number;
+}
+
 // Store interface
 interface Store {
   // Horse Profile state
@@ -86,6 +92,11 @@ interface Store {
   schedule: Schedule;
   setSchedule: (schedule: Schedule) => void;
   resetSchedule: () => void;
+
+  // Requirement Overrides state
+  overrides: RequirementOverrides;
+  setOverrides: (overrides: Partial<RequirementOverrides>) => void;
+  resetOverrides: () => void;
 
   // UI state
   isLoading: boolean;
@@ -119,6 +130,8 @@ const defaultSchedule: Schedule = {
   work_blocks: [],
   timezone: "UTC",
 };
+
+const defaultOverrides: RequirementOverrides = {};
 
 // Create the store
 export const useStore = create<Store>((set) => ({
@@ -248,6 +261,14 @@ export const useStore = create<Store>((set) => ({
   schedule: defaultSchedule,
   setSchedule: (schedule) => set({ schedule }),
   resetSchedule: () => set({ schedule: defaultSchedule }),
+
+  // Requirement Overrides state
+  overrides: defaultOverrides,
+  setOverrides: (overrides) =>
+    set((state) => ({
+      overrides: { ...state.overrides, ...overrides },
+    })),
+  resetOverrides: () => set({ overrides: defaultOverrides }),
 
   // UI state
   isLoading: false,

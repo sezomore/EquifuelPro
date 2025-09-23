@@ -11,6 +11,7 @@ from .schemas import (
 from .engine import estimate_requirements, analyze_intake, compare, recommend, check_timing
 from .safety import ul_warnings
 from .forage_lots import create_forage_lot, get_forage_lots, get_forage_lot, update_forage_lot
+from .requirements import get_discipline_presets
 import csv
 import io
 
@@ -26,12 +27,17 @@ app.add_middleware(
 def healthz():
     return {"status": "ok"}
 
+@app.get("/api/requirements/presets")
+def discipline_presets():
+    """Get discipline and workload multipliers used by the engine"""
+    return get_discipline_presets()
+
 @app.post("/api/analyze", response_model=AnalyzeResponse)
 def analyze_nutrition(request: AnalyzeRequest, db: Session = Depends(get_db)):
     horse: HorseProfile = request.horse_profile
     diet: DietInput = request.diet
 
-    reqs = estimate_requirements(horse)
+    reqs = estimate_requirements(horse, request.overrides)
     intake = analyze_intake(diet, horse.weight_kg, db)
     gaps = compare(intake, reqs)
     recs = recommend(intake, reqs, horse, diet, request.schedule)

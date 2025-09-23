@@ -3,8 +3,9 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 from .schemas import (
-    HorseProfile, DietInput, Requirements, Intake, GapExcess, Recommendation
+    HorseProfile, DietInput, Requirements, Intake, GapExcess, Recommendation, RequirementOverrides
 )
+from .requirements import get_discipline_presets
 from .schemas_schedule import Schedule
 from .constants import (
     DEFAULT_DM, LysineFracOfCP, OIL_MCAL_PER_KG, ML_TO_G_OIL,
@@ -14,7 +15,7 @@ from .constants import (
 def _mbw(weight_kg: float) -> float:
     return (weight_kg / 500.0) ** 0.75
 
-def estimate_requirements(horse: HorseProfile) -> Requirements:
+def estimate_requirements(horse: HorseProfile, overrides: Optional[RequirementOverrides] = None) -> Requirements:
     base_de = 16.7 * _mbw(horse.weight_kg)
     mult = {"maintenance":1.0,"light":1.2,"moderate":1.4,"heavy":1.6,"very_heavy":1.8}[horse.workload_level]
     de = base_de * mult
@@ -30,12 +31,42 @@ def estimate_requirements(horse: HorseProfile) -> Requirements:
     k  = 50.0 * weight_scale
     cl = 45.0 * weight_scale
 
-    sweat_mult = {"maintenance":1.0,"light":1.1,"moderate":1.2,"heavy":1.4,"very_heavy":1.6}[horse.workload_level]
+    # Get discipline presets
+    presets = get_discipline_presets()
+    
+    # Calculate sweat multiplier with discipline adjustments
+    base_sweat_mult = presets["base_sweat_multipliers"][horse.workload_level]
+    
+    # Apply discipline-specific adjustment if discipline is set
+    if horse.discipline and horse.discipline in presets["discipline_adjustments"]:
+        discipline_adj = presets["discipline_adjustments"][horse.discipline]["sweat_mult_adjustment"]
+        sweat_mult = base_sweat_mult * discipline_adj
+    else:
+        sweat_mult = base_sweat_mult
+    
+    # Apply hot climate multiplier
     if horse.climate == "hot":
-        sweat_mult *= 1.15
+        sweat_mult *= presets["hot_climate_multiplier"]
+    
+    # Apply override if provided (overrides take precedence)
+    if overrides and overrides.sweat_mult is not None:
+        sweat_mult = overrides.sweat_mult
+    
     na *= sweat_mult; k *= sweat_mult; cl *= sweat_mult
 
-    vit_e = { "maintenance":600, "light":700, "moderate":800, "heavy":1200, "very_heavy":1600 }[horse.workload_level]
+    # Calculate vitamin E with discipline adjustments
+    base_vit_e = presets["base_vitamin_e_targets"][horse.workload_level]
+    
+    # Apply discipline-specific adjustment if discipline is set
+    if horse.discipline and horse.discipline in presets["discipline_adjustments"]:
+        discipline_adj = presets["discipline_adjustments"][horse.discipline]["vit_e_adjustment"]
+        vit_e = int(base_vit_e * discipline_adj)
+    else:
+        vit_e = base_vit_e
+    
+    # Apply override if provided (overrides take precedence)
+    if overrides and overrides.vit_e_iu is not None:
+        vit_e = overrides.vit_e_iu
 
     return Requirements(
         de_mcal_per_day=de,

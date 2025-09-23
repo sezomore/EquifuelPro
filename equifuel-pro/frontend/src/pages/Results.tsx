@@ -21,8 +21,8 @@ interface AnalysisResponse {
   gaps_excesses: Array<{
     nutrient: string;
     status: string;
-    percent_of_requirement: number;
-    delta?: number;
+    percent_of_requirement?: number;
+    delta: number;
   }>;
   recommendations: Array<{
     title: string;
@@ -192,7 +192,6 @@ const Results: React.FC = () => {
           showError("Popup blocked. Please allow popups for PDF export.", "Export Error");
         }
       } else {
-        const errorData = await response.text();
         showError("Failed to generate nutrition plan", "Export Error");
       }
     } catch (error) {

@@ -15,6 +15,7 @@ from .forage_lots import create_forage_lot, get_forage_lots, get_forage_lot, upd
 from .requirements import get_discipline_presets
 import csv
 import io
+import html
 from datetime import datetime
 
 app = FastAPI(title="EquiFuel Pro API", version="0.1.0")
@@ -162,18 +163,17 @@ def update_forage_lot_by_id(lot_id: int, forage_lot: ForageLotCreate, db: Sessio
 # CSV import temporarily disabled - requires python-multipart package
 
 def format_nutrient_table(intake, requirements):
-    """Format intake vs requirements as HTML table"""
+    """Format intake vs requirements as HTML table with proper escaping"""
     nutrients = [
-        ("DE (Mcal/day)", f"{intake.de_mcal_per_day:.1f}", f"{requirements.de_mcal_per_day:.1f}"),
-        ("Crude Protein (g/day)", f"{intake.cp_g_per_day:.0f}", f"{requirements.cp_g_per_day:.0f}"),
-        ("Lysine (g/day)", f"{intake.lysine_g_per_day:.1f}", f"{requirements.lysine_g_per_day:.1f}"),
-        ("Sodium (g/day)", f"{intake.na_g_per_day:.1f}", f"{requirements.na_g_per_day:.1f}"),
-        ("Potassium (g/day)", f"{intake.k_g_per_day:.1f}", f"{requirements.k_g_per_day:.1f}"),
-        ("Chloride (g/day)", f"{intake.cl_g_per_day:.1f}", f"{requirements.cl_g_per_day:.1f}"),
-        ("Calcium (g/day)", f"{intake.ca_g_per_day:.1f}", f"{requirements.ca_g_per_day:.1f}"),
-        ("Phosphorus (g/day)", f"{intake.p_g_per_day:.1f}", f"{requirements.p_g_per_day:.1f}"),
-        ("Ca:P Ratio", f"{intake.ca_g_per_day/max(intake.p_g_per_day, 0.1):.1f}:1" if intake.p_g_per_day > 0 else "N/A", "1.5-3.0:1"),
-        ("Vitamin E (IU/day)", f"{intake.vit_e_iu_per_day:.0f}", f"{requirements.vit_e_iu_per_day:.0f}"),
+        ("DE (Mcal/day)", intake.de_mcal_per_day, requirements.de_mcal_per_day, 1),
+        ("Crude Protein (g/day)", intake.cp_g_per_day, requirements.cp_g_per_day, 0),
+        ("Lysine (g/day)", intake.lysine_g_per_day, requirements.lysine_g_per_day, 1),
+        ("Sodium (g/day)", intake.na_g_per_day, requirements.na_g_per_day, 1),
+        ("Potassium (g/day)", intake.k_g_per_day, requirements.k_g_per_day, 1),
+        ("Chloride (g/day)", intake.cl_g_per_day, requirements.cl_g_per_day, 1),
+        ("Calcium (g/day)", intake.ca_g_per_day, requirements.ca_g_per_day, 1),
+        ("Phosphorus (g/day)", intake.p_g_per_day, requirements.p_g_per_day, 1),
+        ("Vitamin E (IU/day)", intake.vit_e_iu_per_day, requirements.vit_e_iu_per_day, 0),
     ]
     
     table_html = """
@@ -189,35 +189,60 @@ def format_nutrient_table(intake, requirements):
         <tbody>
     """
     
-    for nutrient, intake_val, req_val in nutrients:
-        if nutrient == "Ca:P Ratio":
-            status = "✓ Good" if "1.5" in req_val else "?"
-            status_color = "#28a745" if status == "✓ Good" else "#ffc107"
+    for nutrient, intake_val, req_val, decimals in nutrients:
+        # Format values safely
+        intake_str = f"{intake_val:.{decimals}f}"
+        req_str = f"{req_val:.{decimals}f}"
+        
+        # Calculate status safely
+        if intake_val >= req_val * 0.9:
+            status = "✓ Met"
+            status_color = "#28a745"
+        elif intake_val >= req_val * 0.7:
+            status = "⚠ Low"
+            status_color = "#ffc107"
         else:
-            try:
-                intake_num = float(intake_val.replace(",", ""))
-                req_num = float(req_val.replace(",", ""))
-                if intake_num >= req_num * 0.9:
-                    status = "✓ Met"
-                    status_color = "#28a745"
-                elif intake_num >= req_num * 0.7:
-                    status = "⚠ Low"
-                    status_color = "#ffc107"
-                else:
-                    status = "✗ Deficit"
-                    status_color = "#dc3545"
-            except:
-                status = "?"
-                status_color = "#6c757d"
+            status = "✗ Deficit"
+            status_color = "#dc3545"
+        
+        # Escape all content
+        nutrient_safe = html.escape(nutrient)
+        intake_safe = html.escape(intake_str)
+        req_safe = html.escape(req_str)
+        status_safe = html.escape(status)
         
         table_html += f"""
             <tr>
-                <td style="border: 1px solid #ddd; padding: 8px; font-weight: 500;">{nutrient}</td>
-                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{intake_val}</td>
-                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{req_val}</td>
-                <td style="border: 1px solid #ddd; padding: 8px; text-align: center; color: {status_color}; font-weight: bold;">{status}</td>
+                <td style="border: 1px solid #ddd; padding: 8px; font-weight: 500;">{nutrient_safe}</td>
+                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{intake_safe}</td>
+                <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{req_safe}</td>
+                <td style="border: 1px solid #ddd; padding: 8px; text-align: center; color: {status_color}; font-weight: bold;">{status_safe}</td>
             </tr>
         """
+    
+    # Add Ca:P ratio row separately with proper calculation
+    if intake.p_g_per_day > 0:
+        ca_p_ratio = intake.ca_g_per_day / intake.p_g_per_day
+        ratio_str = f"{ca_p_ratio:.1f}:1"
+        if 1.5 <= ca_p_ratio <= 3.0:
+            ratio_status = "✓ Good"
+            ratio_color = "#28a745"
+        else:
+            ratio_status = "⚠ Check"
+            ratio_color = "#ffc107"
+    else:
+        ratio_str = "N/A"
+        ratio_status = "?"
+        ratio_color = "#6c757d"
+    
+    table_html += f"""
+        <tr>
+            <td style="border: 1px solid #ddd; padding: 8px; font-weight: 500;">{html.escape("Ca:P Ratio")}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{html.escape(ratio_str)}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; text-align: center;">{html.escape("1.5-3.0:1")}</td>
+            <td style="border: 1px solid #ddd; padding: 8px; text-align: center; color: {ratio_color}; font-weight: bold;">{html.escape(ratio_status)}</td>
+        </tr>
+    """
     
     table_html += """
         </tbody>
@@ -225,26 +250,32 @@ def format_nutrient_table(intake, requirements):
     """
     return table_html
 
-@app.post("/api/plan/pdf")
+@app.post("/api/plan/pdf", response_class=HTMLResponse)
 def generate_plan_pdf(request: PlanPDFRequest):
     """Generate HTML nutrition plan for PDF conversion"""
     analysis = request.analyze_response
     horse = request.horse_profile
     diet = request.diet_input
     
-    # Get top 5 recommendations
-    top_recs = analysis.recommendations[:5]
+    # Get top 5 recommendations (excluding safety warnings for this section)
+    top_recs = [rec for rec in analysis.recommendations[:5] if "⚠️" not in rec.title and "Over safe upper limit" not in rec.title]
     
     # Format safety warnings
     safety_warnings = [rec for rec in analysis.recommendations if "⚠️" in rec.title or "Over safe upper limit" in rec.title]
     
-    # Generate HTML content
+    # Safely escape all user content
+    horse_name_safe = html.escape(horse.name)
+    discipline_safe = html.escape(horse.discipline.replace('_', ' ').title())
+    workload_safe = html.escape(horse.workload_level.replace('_', ' ').title())
+    climate_safe = html.escape(horse.climate.title())
+    
+    # Generate HTML content with escaped values
     html_content = f"""
     <!DOCTYPE html>
     <html>
     <head>
         <meta charset="UTF-8">
-        <title>EquiFuel Pro Nutrition Plan - {horse.name}</title>
+        <title>EquiFuel Pro Nutrition Plan - {horse_name_safe}</title>
         <style>
             @page {{
                 size: A4;
@@ -361,39 +392,56 @@ def generate_plan_pdf(request: PlanPDFRequest):
         <div class="section">
             <h2>Horse Profile</h2>
             <div class="horse-info">
-                <div><strong>Name:</strong> {horse.name}</div>
+                <div><strong>Name:</strong> {horse_name_safe}</div>
                 <div><strong>Weight:</strong> {horse.weight_kg} kg</div>
                 <div><strong>Age:</strong> {horse.age_years} years</div>
-                <div><strong>Discipline:</strong> {horse.discipline.replace('_', ' ').title()}</div>
-                <div><strong>Workload:</strong> {horse.workload_level.replace('_', ' ').title()}</div>
-                <div><strong>Climate:</strong> {horse.climate.title()}</div>
+                <div><strong>Discipline:</strong> {discipline_safe}</div>
+                <div><strong>Workload:</strong> {workload_safe}</div>
+                <div><strong>Climate:</strong> {climate_safe}</div>
             </div>
         </div>
 
         <div class="section">
             <h2>Nutritional Analysis - Intake vs Requirements</h2>
             {format_nutrient_table(analysis.intake, analysis.requirements)}
-        </div>
-
-        {"".join([f'''
+        </div>"""
+        
+    # Add safety warnings section with escaped content
+    if safety_warnings:
+        for rec in safety_warnings:
+            title_safe = html.escape(rec.title)
+            why_safe = html.escape(rec.why) if rec.why else ""
+            how_safe = html.escape(rec.how_to_apply) if rec.how_to_apply else ""
+            risk_safe = html.escape(rec.risk_notes) if rec.risk_notes else ""
+            
+            html_content += f"""
         <div class="safety-warning">
-            <h3>{rec.title}</h3>
-            <div><strong>Issue:</strong> {rec.why}</div>
-            <div><strong>Action:</strong> {rec.how_to_apply}</div>
-            {f'<div class="risk"><strong>Important:</strong> {rec.risk_notes}</div>' if rec.risk_notes else ''}
-        </div>
-        ''' for rec in safety_warnings])}
+            <h3>{title_safe}</h3>
+            <div><strong>Issue:</strong> {why_safe}</div>
+            <div><strong>Action:</strong> {how_safe}</div>
+            {f'<div class="risk"><strong>Important:</strong> {risk_safe}</div>' if risk_safe else ''}
+        </div>"""
 
+    html_content += """
         <div class="section">
-            <h2>Top Nutrition Recommendations</h2>
-            {"".join([f'''
+            <h2>Top Nutrition Recommendations</h2>"""
+    
+    # Add recommendations with escaped content
+    for rec in top_recs:
+        title_safe = html.escape(rec.title)
+        why_safe = html.escape(rec.why) if rec.why else ""
+        how_safe = html.escape(rec.how_to_apply) if rec.how_to_apply else ""
+        risk_safe = html.escape(rec.risk_notes) if rec.risk_notes else ""
+        
+        html_content += f"""
             <div class="recommendation">
-                <h3>{rec.title}</h3>
-                <div class="why"><strong>Why:</strong> {rec.why}</div>
-                <div class="how"><strong>How to Apply:</strong> {rec.how_to_apply}</div>
-                {f'<div class="risk"><strong>Caution:</strong> {rec.risk_notes}</div>' if rec.risk_notes else ''}
-            </div>
-            ''' for rec in top_recs if "⚠️" not in rec.title])}
+                <h3>{title_safe}</h3>
+                <div class="why"><strong>Why:</strong> {why_safe}</div>
+                <div class="how"><strong>How to Apply:</strong> {how_safe}</div>
+                {f'<div class="risk"><strong>Caution:</strong> {risk_safe}</div>' if risk_safe else ''}
+            </div>"""
+
+    html_content += """
         </div>
 
         <div class="footer">

@@ -143,6 +143,66 @@ const Results: React.FC = () => {
     }
   };
 
+  const handleExportPDF = async () => {
+    if (!analysisData || !horseProfile || !dietInput) {
+      showError("No analysis data available for export", "Export Error");
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      
+      const response = await fetch(`${API_URL}/api/plan/pdf`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          analyze_response: analysisData,
+          horse_profile: {
+            ...horseProfile,
+            // Map frontend activity_level to backend workload_level for PDF consistency
+            workload_level: horseProfile.activity_level === "maintenance" ? "maintenance" :
+                           horseProfile.activity_level === "light_work" ? "light" :
+                           horseProfile.activity_level === "moderate_work" ? "moderate" :
+                           horseProfile.activity_level === "heavy_work" ? "heavy" :
+                           horseProfile.activity_level === "very_heavy_work" ? "very_heavy" :
+                           "moderate" // fallback
+          },
+          diet_input: dietInput,
+        }),
+      });
+
+      if (response.ok) {
+        const htmlContent = await response.text();
+        
+        // Create a new window with the HTML content
+        const printWindow = window.open('', '_blank');
+        if (printWindow) {
+          printWindow.document.write(htmlContent);
+          printWindow.document.close();
+          
+          // Wait for the content to load then trigger print dialog
+          printWindow.onload = () => {
+            setTimeout(() => {
+              printWindow.print();
+            }, 500);
+          };
+        } else {
+          showError("Popup blocked. Please allow popups for PDF export.", "Export Error");
+        }
+      } else {
+        const errorData = await response.text();
+        showError("Failed to generate nutrition plan", "Export Error");
+      }
+    } catch (error) {
+      console.error("Export error:", error);
+      showError("Unable to export nutrition plan", "Export Error");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const getRecommendationIcon = (title: string) => {
     const lowerTitle = title.toLowerCase();
     
@@ -632,6 +692,17 @@ const Results: React.FC = () => {
               <Button variant="secondary">Modify Diet</Button>
             </Link>
             <Button onClick={performAnalysis}>Re-analyze</Button>
+            <Button 
+              variant="primary" 
+              onClick={handleExportPDF}
+              disabled={isLoading || !analysisData}
+              className="inline-flex items-center"
+            >
+              <svg className="h-4 w-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Export PDF
+            </Button>
           </div>
         </div>
       )}

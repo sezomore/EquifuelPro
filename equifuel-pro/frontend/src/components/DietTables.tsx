@@ -46,6 +46,8 @@ interface LibrarySupplement {
   id: number;
   name: string;
   category: string;
+  doping_flag_bool?: boolean;
+  doping_notes?: string;
   serving_size_g?: number;
 }
 
@@ -439,7 +441,7 @@ const SupplementTable: React.FC = () => {
               { value: "", label: "Select supplement..." },
               ...supplements.map((s) => ({
                 value: s.id.toString(),
-                label: s.name,
+                label: s.doping_flag_bool ? `${s.name} ⚠️ Competition Risk` : s.name,
               })),
             ]}
           />
@@ -488,8 +490,22 @@ const SupplementTable: React.FC = () => {
               {dietInput.supplements.map((supplement, index) => (
                 <TableRow key={index}>
                   <TableCell>
-                    {supplement.name ||
-                      `Supplement ID ${supplement.supplement_id}`}
+                    <div className="flex items-center">
+                      <span>
+                        {supplement.name ||
+                          `Supplement ID ${supplement.supplement_id}`}
+                      </span>
+                      {(() => {
+                        const libSupplement = supplements.find(
+                          (s) => s.id === supplement.supplement_id
+                        );
+                        return libSupplement?.doping_flag_bool ? (
+                          <Badge variant="medium" className="ml-2 text-xs">
+                            Competition Risk
+                          </Badge>
+                        ) : null;
+                      })()}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <Input

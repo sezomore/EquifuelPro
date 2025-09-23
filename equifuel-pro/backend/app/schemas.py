@@ -74,6 +74,7 @@ class Intake(BaseModel):
     se_mg_per_day: float = 0.0
     vit_a_iu_per_day: float = 0.0
     starch_warnings: List[str] = []
+    flagged_supplements: List[str] = []  # Names of supplements with doping_flag_bool=True
 
 class GapExcess(BaseModel):
     nutrient: str

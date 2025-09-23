@@ -224,6 +224,10 @@ class LibrarySupplement(Base):
     thiamine_mg_per_serving = Column(Float)
     riboflavin_mg_per_serving = Column(Float)
 
+    # Competition restrictions
+    doping_flag_bool = Column(Boolean, default=False, nullable=False)  # True if substance may be restricted in competition
+    doping_notes = Column(Text)  # Optional notes about competition restrictions
+
     # Timestamps
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())

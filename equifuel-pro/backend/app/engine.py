@@ -83,6 +83,7 @@ def estimate_requirements(horse: HorseProfile, overrides: Optional[RequirementOv
 def analyze_intake(diet: DietInput, horse_weight_kg: float, db: "Session" = None) -> Intake:
     de = cp = lys = ca = p = na = k = cl = vit_e = se = vit_a = 0.0
     starch_warnings: List[str] = []
+    flagged_supplements: List[str] = []
 
     for comp in [*diet.forages, *diet.feeds]:
         # Check if component uses specific lot analysis
@@ -150,6 +151,14 @@ def analyze_intake(diet: DietInput, horse_weight_kg: float, db: "Session" = None
                 starch_warnings.append(f"{comp.name}: estimated per-meal starch {per_meal:.0f} g exceeds {STARCH_LIMIT_G_PER_KG_BW} g/kg BW")
 
     for s in diet.supplements:
+        # Check for competition restrictions if database access is available
+        if db:
+            from .models import LibrarySupplement
+            # Try to find supplement by name to check doping flag
+            supp_record = db.query(LibrarySupplement).filter(LibrarySupplement.name == s.name).first()
+            if supp_record and supp_record.doping_flag_bool:
+                flagged_supplements.append(s.name)
+        
         a = s.actives_json or {}
         if "vitE_IU" in a:
             vit_e += float(a["vitE_IU"])
@@ -169,7 +178,7 @@ def analyze_intake(diet: DietInput, horse_weight_kg: float, db: "Session" = None
         de_mcal_per_day=de, cp_g_per_day=cp, lysine_g_per_day=lys,
         ca_g_per_day=ca, p_g_per_day=p, na_g_per_day=na, k_g_per_day=k, cl_g_per_day=cl,
         vit_e_iu_per_day=vit_e, se_mg_per_day=se, vit_a_iu_per_day=vit_a, 
-        starch_warnings=starch_warnings
+        starch_warnings=starch_warnings, flagged_supplements=flagged_supplements
     )
 
 def compare(intake: Intake, req: Requirements) -> List[GapExcess]:

@@ -70,6 +70,20 @@ def analyze_nutrition(request: AnalyzeRequest, db: Session = Depends(get_db)):
         )
         recs.insert(0, safety_rec)  # Insert at beginning for visibility
 
+    # Check for competition-restricted supplements
+    if intake.flagged_supplements and horse.discipline != "general":
+        flagged_list = ", ".join(intake.flagged_supplements)
+        competition_rec = Recommendation(
+            title="Competition Risk",
+            impact_estimate={},
+            why=f"The following supplements may be restricted in competition: {flagged_list}",
+            how_to_apply="Check FEI/USEF rules; remove before competition",
+            risk_notes="Check FEI/USEF rules; remove before competition",
+            discipline_tag=horse.discipline,
+            citations=None
+        )
+        recs.insert(0, competition_rec)  # Insert at beginning for visibility
+
     education = [
         "Forage first; add fat for safe extra calories.",
         "Salt daily; electrolytes around hard work.",

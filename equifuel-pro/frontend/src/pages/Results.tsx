@@ -17,7 +17,10 @@ const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 interface AnalysisResponse {
   requirements: any;
-  intake: any;
+  intake: {
+    flagged_supplements?: string[];
+    [key: string]: any;
+  };
   gaps_excesses: Array<{
     nutrient: string;
     status: string;
@@ -61,6 +64,11 @@ const Results: React.FC = () => {
   // Check if there are any safety (UL) warnings
   const hasSafetyWarnings = analysisData?.recommendations?.some(rec => 
     rec.title.includes("Over safe upper limit")
+  ) || false;
+
+  // Check if there are any competition risk warnings
+  const hasCompetitionRisk = analysisData?.recommendations?.some(rec => 
+    rec.title.includes("Competition Risk")
   ) || false;
 
   useEffect(() => {
@@ -456,6 +464,30 @@ const Results: React.FC = () => {
               <p className="text-sm text-red-700 mt-1">
                 This diet contains potentially toxic levels of vitamins or minerals. 
                 Review recommendations below and consult your veterinarian.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Competition Risk Banner */}
+      {hasCompetitionRisk && (
+        <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 mb-6">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <Badge variant="medium" className="flex items-center">
+                <svg className="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 15.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+                Competition Risk
+              </Badge>
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-yellow-800">
+                Competition Restrictions
+              </h3>
+              <p className="mt-1 text-sm text-yellow-700">
+                Some supplements may be restricted in competition. Check FEI/USEF rules before competing.
               </p>
             </div>
           </div>

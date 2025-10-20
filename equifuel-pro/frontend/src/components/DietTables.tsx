@@ -10,6 +10,7 @@ import Table, {
 import Input from "./ui/Input";
 import Select from "./ui/Select";
 import Button from "./ui/Button";
+import Badge from "./ui/Badge";
 import Card, { CardHeader, CardTitle, CardContent } from "./ui/Card";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";

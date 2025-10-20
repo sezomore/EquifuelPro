@@ -11,6 +11,7 @@ import Badge from "../components/ui/Badge";
 import NutrientBar from "../components/NutrientBar";
 import SaltCard from "../components/SaltCard";
 import WhatIfPanel from "../components/WhatIfPanel";
+import TimingCard from "../components/TimingCard";
 import { useToastContext } from "../contexts/ToastContext";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -559,6 +560,11 @@ const Results: React.FC = () => {
             onAddSalt={handleAddSalt}
             isAnalyzing={isAddingSalt}
           />
+
+          {/* Timing Card - Show if schedule is configured */}
+          {(schedule.meals.length > 0 || schedule.work_blocks.length > 0) && (
+            <TimingCard schedule={schedule} />
+          )}
 
           {/* Nutrient Bars */}
           <Card>

@@ -51,6 +51,14 @@ Preferred communication style: Simple, everyday language.
 - **Documentation**: Automatic API documentation generation with FastAPI
 
 ## Recent Changes
+- **October 20, 2025**: Major UI/UX upgrade to core user flows (Dashboard, Schedule Editor, Results):
+  - Created StatusCard component with status variants (ok/warning/danger), icons, and delta display
+  - Completely redesigned Dashboard with live nutrition metrics grid (Energy, Protein/Lysine, Electrolytes, Vitamin E, Ca:P, Starch) pulling from analysis data
+  - Added Dashboard quick actions ("Add 28g Salt", "+120ml Oil", "Re-Analyze") wired to store with automatic re-analysis
+  - Implemented comprehensive empty state with friendly illustration and CTA for new users
+  - Enhanced Schedule Editor with Card timeline view for meals, editable labels, HH:MM validation, and improved work blocks list
+  - Created TimingCard component for Results page showing meal-to-work timing analysis with <4h warning system for grain feeding safety
+  - All changes tested with successful production build and LSP validation
 - **September 23, 2025**: Completed comprehensive frontend UI upgrade to modern professional design foundation including complete component kit (Button, Card, Input, Select, Badge, Tabs, Tooltip, Dialog, Skeleton), global AppShell layout with sticky navigation and dark mode toggle, mobile-responsive hamburger menu, Tailwind CSS configuration with design tokens and CSS variables, and successful production build verification
 - **December 22, 2025**: Implemented comprehensive UX polish including professional tooltips explaining nutrition constants (grain/meal limits, salt requirements, vitamin E targets), discipline chips on recommendations, and traffic-light color system for nutrient status visualization
 - **December 22, 2025**: Added complete toast notification system with error handling integrated across API interactions

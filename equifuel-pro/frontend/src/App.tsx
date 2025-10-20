@@ -7,6 +7,7 @@ import Results from "./pages/Results";
 import Library from "./pages/Library";
 import ForageLots from "./pages/ForageLots";
 import About from "./pages/About";
+import StyleGuide from "./pages/StyleGuide";
 import { ToastContainer } from "./components/ui/Toast";
 import { ToastProvider, useToastContext } from "./contexts/ToastContext";
 
@@ -32,6 +33,7 @@ function AppContent() {
           <Route path="/library" element={<Library />} />
           <Route path="/forage-lots" element={<ForageLots />} />
           <Route path="/about" element={<About />} />
+          <Route path="/style" element={<StyleGuide />} />
         </Routes>
         <ToastContainer toasts={toasts} onClose={removeToast} />
       </AppShell>

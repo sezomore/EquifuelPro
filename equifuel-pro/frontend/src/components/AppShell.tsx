@@ -3,6 +3,9 @@ import { Heart, Github, Menu, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import DarkModeToggle from "./DarkModeToggle";
 import SkipToContent from "./SkipToContent";
+import LoadingBar from "./ui/LoadingBar";
+import Footer from "./Footer";
+import { useStore } from "../store/useStore";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -10,9 +13,11 @@ interface AppShellProps {
 
 const AppShell: React.FC<AppShellProps> = ({ children }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { isLoading } = useStore();
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <LoadingBar isLoading={isLoading} />
       <SkipToContent />
       {/* Sticky Navbar */}
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -143,6 +148,9 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
           {children}
         </div>
       </main>
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 };

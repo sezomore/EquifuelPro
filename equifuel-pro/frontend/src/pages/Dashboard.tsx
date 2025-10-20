@@ -2,13 +2,13 @@ import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Card, { CardHeader, CardTitle, CardContent } from "../components/ui/Card";
 import Button from "../components/ui/Button";
-import StatusCard, { StatusCardStatus } from "../components/ui/StatusCard";
+import StatusCard, { type StatusCardStatus } from "../components/ui/StatusCard";
 import { useStore } from "../store/useStore";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 const Dashboard: React.FC = () => {
-  const { horseProfile, dietInput, addSaltSupplement, addFeed, setIsLoading } = useStore();
+  const { horseProfile, dietInput, addSaltSupplement, addFeed } = useStore();
   const [analysisData, setAnalysisData] = useState<any>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
@@ -72,7 +72,7 @@ const Dashboard: React.FC = () => {
   const handleAddOil = () => {
     addFeed({
       name: "Vegetable Oil",
-      amount_kg: 0.12,
+      kg_per_day: 0.12,
       brand: "",
     });
     setTimeout(() => performQuickAnalysis(), 100);
@@ -224,7 +224,7 @@ const Dashboard: React.FC = () => {
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
                 <Link to="/diet">
-                  <Button size="lg" leftIcon={<SparkleIcon />}>
+                  <Button size="lg" icon={<SparkleIcon />}>
                     Build Your First Diet
                   </Button>
                 </Link>
@@ -328,7 +328,7 @@ const Dashboard: React.FC = () => {
                 <Button
                   onClick={handleAddSalt}
                   variant="secondary"
-                  leftIcon={
+                  icon={
                     <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                     </svg>
@@ -339,7 +339,7 @@ const Dashboard: React.FC = () => {
                 <Button
                   onClick={handleAddOil}
                   variant="secondary"
-                  leftIcon={
+                  icon={
                     <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                     </svg>
@@ -350,7 +350,7 @@ const Dashboard: React.FC = () => {
                 <Button
                   onClick={handleAnalyze}
                   disabled={isAnalyzing}
-                  leftIcon={
+                  icon={
                     <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                     </svg>

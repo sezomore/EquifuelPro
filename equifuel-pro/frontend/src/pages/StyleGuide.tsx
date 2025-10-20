@@ -55,7 +55,7 @@ const StyleGuide: React.FC = () => {
         </Badge>
       </div>
 
-      <Tabs value={selectedTab} onValueChange={setSelectedTab}>
+      <Tabs defaultValue={selectedTab}>
         <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4">
           <TabsTrigger value="typography">Typography</TabsTrigger>
           <TabsTrigger value="components">Components</TabsTrigger>

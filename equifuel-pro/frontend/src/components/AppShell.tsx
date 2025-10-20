@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Heart, Github, Menu, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import DarkModeToggle from "./DarkModeToggle";
+import SkipToContent from "./SkipToContent";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -12,6 +13,7 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <SkipToContent />
       {/* Sticky Navbar */}
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
@@ -31,21 +33,31 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <nav className="hidden md:flex items-center space-x-6 text-sm font-medium">
               <Link 
                 to="/profile" 
-                className="text-foreground/60 hover:text-foreground transition-colors"
+                className="text-foreground/60 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 rounded-sm px-1"
+                aria-label="Go to Horse Profile"
               >
                 Horse Profile
               </Link>
               <Link 
                 to="/diet" 
-                className="text-foreground/60 hover:text-foreground transition-colors"
+                className="text-foreground/60 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 rounded-sm px-1"
+                aria-label="Go to Diet Builder"
               >
                 Diet Builder
               </Link>
               <Link 
                 to="/results" 
-                className="text-foreground/60 hover:text-foreground transition-colors"
+                className="text-foreground/60 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 rounded-sm px-1"
+                aria-label="Go to Results"
               >
                 Results
+              </Link>
+              <Link 
+                to="/about" 
+                className="text-foreground/60 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 rounded-sm px-1"
+                aria-label="Go to About"
+              >
+                About
               </Link>
             </nav>
 
@@ -80,31 +92,43 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
             <div className="max-w-6xl mx-auto px-4 py-4 space-y-3">
               <Link 
                 to="/profile" 
-                className="block py-2 text-foreground/60 hover:text-foreground transition-colors"
+                className="block py-2 text-foreground/60 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 rounded-sm"
                 onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Go to Horse Profile"
               >
                 Horse Profile
               </Link>
               <Link 
                 to="/diet" 
-                className="block py-2 text-foreground/60 hover:text-foreground transition-colors"
+                className="block py-2 text-foreground/60 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 rounded-sm"
                 onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Go to Diet Builder"
               >
                 Diet Builder
               </Link>
               <Link 
                 to="/results" 
-                className="block py-2 text-foreground/60 hover:text-foreground transition-colors"
+                className="block py-2 text-foreground/60 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 rounded-sm"
                 onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Go to Results"
               >
                 Results
+              </Link>
+              <Link 
+                to="/about" 
+                className="block py-2 text-foreground/60 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 rounded-sm"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Go to About"
+              >
+                About
               </Link>
               <a
                 href="https://github.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block py-2 text-foreground/60 hover:text-foreground transition-colors"
+                className="block py-2 text-foreground/60 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 rounded-sm"
                 onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Visit GitHub repository"
               >
                 GitHub
               </a>
@@ -114,7 +138,7 @@ const AppShell: React.FC<AppShellProps> = ({ children }) => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-8">
           {children}
         </div>

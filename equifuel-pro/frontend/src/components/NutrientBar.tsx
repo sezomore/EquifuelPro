@@ -15,7 +15,6 @@ const NutrientBar: React.FC<NutrientBarProps> = ({
   current,
   required,
   unit,
-  status,
   percentage,
 }) => {
   const getStatusColor = () => {

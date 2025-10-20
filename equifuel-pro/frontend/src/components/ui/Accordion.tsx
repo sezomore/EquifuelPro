@@ -77,7 +77,7 @@ interface AccordionProps {
   allowMultiple?: boolean;
 }
 
-export const Accordion: React.FC<AccordionProps> = ({ children, allowMultiple = false }) => {
+export const Accordion: React.FC<AccordionProps> = ({ children }) => {
   return (
     <div className="space-y-3">
       {children}

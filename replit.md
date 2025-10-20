@@ -51,6 +51,18 @@ Preferred communication style: Simple, everyday language.
 - **Documentation**: Automatic API documentation generation with FastAPI
 
 ## Recent Changes
+- **October 20, 2025**: Comprehensive accessibility and visualization enhancements:
+  - Enhanced NutrientBar component with 0-150% scale, color-coded status bands (<90% red, 90-110% green, >130% yellow), and target range indicator
+  - Added Recharts library for future per-meal starch load visualization
+  - Created Accordion and RecommendationsAccordion components with contextual icons (Bolt, Droplet, Shield, Brain) and Apply action buttons
+  - Implemented global focus-visible ring styling on all interactive elements with brand-teal color
+  - Added comprehensive ARIA labels to all navigation links (desktop and mobile)
+  - Built Dialog focus trap with tab cycling, ESC to close, auto-focus first element, and empty content guards
+  - Created SkipToContent component and integrated into AppShell for keyboard navigation
+  - Added AnimatedCard component with fade+translate mount animation
+  - Implemented prefers-reduced-motion media query for accessibility (disables all animations)
+  - Enhanced navigation: Added "About" link to both desktop and mobile menus with proper accessibility
+  - Production build verified at 293.36 kB gzipped
 - **October 20, 2025**: Major UI/UX upgrade to core user flows (Dashboard, Schedule Editor, Results):
   - Created StatusCard component with status variants (ok/warning/danger), icons, and delta display
   - Completely redesigned Dashboard with live nutrition metrics grid (Energy, Protein/Lysine, Electrolytes, Vitamin E, Ca:P, Starch) pulling from analysis data
@@ -75,6 +87,9 @@ Preferred communication style: Simple, everyday language.
 
 ### Frontend Libraries
 - **React Ecosystem**: React 19 with React DOM for modern component-based UI
+- **Routing**: React Router DOM for client-side navigation
+- **State Management**: Zustand for lightweight global state
+- **Data Visualization**: Recharts for nutrition charts and graphs
 - **Development Tools**: Vite dev server with hot module replacement
 - **CSS Framework**: TailwindCSS with PostCSS for utility-first styling
 - **TypeScript**: Full TypeScript support with strict configuration

@@ -71,9 +71,9 @@ const Dashboard: React.FC = () => {
 
   const handleAddOil = () => {
     addFeed({
+      feed_id: 0,
+      amount_kg_per_day: 0.12,
       name: "Vegetable Oil",
-      kg_per_day: 0.12,
-      brand: "",
     });
     setTimeout(() => performQuickAnalysis(), 100);
   };

@@ -42,8 +42,7 @@ interface AnalysisResponse {
 }
 
 const Results: React.FC = () => {
-  const { horseProfile, dietInput, schedule, overrides, isLoading, setIsLoading, error, setError, addSaltSupplement } =
-    useStore();
+  const { horseProfile, dietInput, schedule, overrides, isLoading, setIsLoading, error, setError, addSaltSupplement } = useStore();
   const { showError } = useToastContext();
   const [analysisData, setAnalysisData] = useState<AnalysisResponse | null>(
     null,
@@ -302,13 +301,13 @@ const Results: React.FC = () => {
     }
   };
 
-  const getRecommendationVariant = (title: string): "critical" | "high" | "medium" | "low" | "success" | "info" => {
+  const getRecommendationVariant = (title: string): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" => {
     const lowerTitle = title.toLowerCase();
     
     if (lowerTitle.includes("timing") || (lowerTitle.includes("grain") && lowerTitle.includes("work"))) {
-      return "high";
+      return "warning";
     } else if (lowerTitle.includes("starch") || lowerTitle.includes("reduce")) {
-      return "critical";
+      return "destructive";
     } else if (lowerTitle.includes("increase") || lowerTitle.includes("add")) {
       return "info";
     } else {
@@ -606,7 +605,7 @@ const Results: React.FC = () => {
                           </span>
                           <Badge
                             variant={
-                              ratios.caPStatus === "good" ? "success" : "high"
+                              ratios.caPStatus === "good" ? "success" : "warning"
                             }
                           >
                             {ratios.caPStatus === "good" ? "Optimal" : "Review"}
@@ -631,7 +630,7 @@ const Results: React.FC = () => {
                             variant={
                               ratios.starchStatus === "good"
                                 ? "success"
-                                : "critical"
+                                : "destructive"
                             }
                           >
                             {ratios.starchStatus === "good" ? "Safe" : "High"}

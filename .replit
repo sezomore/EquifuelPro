@@ -46,6 +46,10 @@ externalPort = 8000
 localPort = 35075
 externalPort = 3001
 
+[[ports]]
+localPort = 37747
+externalPort = 3002
+
 [nix]
 channel = "stable-25_05"
 packages = ["freetype", "glibcLocales"]
